@@ -1,5 +1,4 @@
-using IT.WebServices.Clients.CMS;
-using IT.WebServices.Fragments.Comment;
+﻿using IT.WebServices.Fragments.Comment;
 using IT.WebServices.Fragments.Content;
 using IT.WebServices.Mcp;
 using IT.WebServices.Mcp.Tools;
@@ -16,18 +15,15 @@ namespace Microsoft.Extensions.DependencyInjection
         {
             services.AddScoped<McpSettings>();
 
-            // Combined never calls AddGrpcClientClasses, so register just what the tools need.
-            // ClientGrpcHelper is already registered by AddAuthenticationClasses.
             services.AddGrpcClient<ContentInterface.ContentInterfaceClient>();
             services.AddGrpcClient<CommentInterface.CommentInterfaceClient>();
-            services.AddScoped<ContentClient>();
-            services.AddScoped<CommentClient>();
+            services.AddGrpcClient<AssetInterface.AssetInterfaceClient>();
 
             services
                 .AddMcpServer()
                 .WithHttpTransport()
                 .WithTools<CMSTools>()
-                .WithTools<CommentTools>();
+                .WithTools<CommentTools>().WithTools<AssetTools>();
 
             return services;
         }

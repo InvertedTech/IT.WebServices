@@ -3,7 +3,6 @@ using System.Threading.Tasks;
 
 namespace IT.WebServices.Mcp
 {
-    /// <summary>Rejects every /mcp request with 503 while the master switch is off.</summary>
     public class McpGateMiddleware
     {
         private readonly RequestDelegate next;
