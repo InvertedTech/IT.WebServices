@@ -1,5 +1,17 @@
 # @inverted-tech/fragments
 
+## 0.19.0
+
+### Minor Changes
+
+- Add previous-year comparison to Paid Subscriptions report
+
+## 0.18.0
+
+### Minor Changes
+
+- Add "Paid Subscriptions" rpc
+
 ## 0.17.1
 
 ### Patch Changes

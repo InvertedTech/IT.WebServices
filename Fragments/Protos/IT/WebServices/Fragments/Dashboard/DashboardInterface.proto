@@ -12,6 +12,12 @@ service DashboardInterface {
 			get: "/api/admin/dashboard"
 		};
 	}
+
+	rpc GetPaidSubscriptions (GetPaidSubscriptionsRequest) returns (GetPaidSubscriptionsResponse) {
+		option (google.api.http) = {
+			get: "/api/admin/dashboard/paid-subscriptions"
+		};
+	}
 }
 
 message GetKpisRequest {}
@@ -21,4 +27,13 @@ message GetKpisResponse {
 	SubscriptionKpis Subscriptions = 2;
 	google.protobuf.Timestamp AsOfUTC = 3;
 	ContentKpis Content = 4;
+}
+
+message GetPaidSubscriptionsRequest {
+	DashboardRange Range = 1;
+}
+
+message GetPaidSubscriptionsResponse {
+	PaidSubscriptionsReport Report = 1;
+	google.protobuf.Timestamp AsOfUTC = 2;
 }

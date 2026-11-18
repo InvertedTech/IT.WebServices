@@ -298,6 +298,7 @@ export function createApiEndpoints(baseUrl: string) {
 		},
 		dashboard: {
 			getDashboard: `${baseUrl}/admin/dashboard`,
+			getPaidSubscriptions: `${baseUrl}/admin/dashboard/paid-subscriptions`,
 		},
 		events: {
 			getEvent: (eventId: string) => `${baseUrl}/events/${eventId}`,

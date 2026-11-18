@@ -9,5 +9,6 @@ namespace IT.WebServices.Dashboard.Services.Data
     public interface ISubscriptionDataProvider
     {
         public Task<SubscriptionKpis> GetSubscriptionKpis();
+        public Task<PaidSubscriptionsReport> GetPaidSubscriptions(DashboardRange range);
     }
 }
