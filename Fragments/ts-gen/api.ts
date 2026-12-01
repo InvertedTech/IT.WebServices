@@ -299,6 +299,16 @@ export function createApiEndpoints(baseUrl: string) {
 		dashboard: {
 			getDashboard: `${baseUrl}/admin/dashboard`,
 			getPaidSubscriptions: `${baseUrl}/admin/dashboard/paid-subscriptions`,
+			getMembershipReport: `${baseUrl}/admin/dashboard/membership`,
+			listMembers: `${baseUrl}/admin/dashboard/members`,
+			getMemberHistory: (userId: string) =>
+				`${baseUrl}/admin/dashboard/members/${userId}`,
+			exportMembershipReport: `${baseUrl}/admin/dashboard/membership/export`,
+			exportMemberHistory: (userId: string) =>
+				`${baseUrl}/admin/dashboard/members/${userId}/export`,
+			downloadMembershipReportXlsx: `${baseUrl}/admin/dashboard/export/membership.xlsx`,
+			downloadMemberHistoryXlsx: (userId: string) =>
+				`${baseUrl}/admin/dashboard/export/members/${userId}.xlsx`,
 		},
 		events: {
 			getEvent: (eventId: string) => `${baseUrl}/events/${eventId}`,

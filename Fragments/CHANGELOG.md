@@ -1,5 +1,11 @@
 # @inverted-tech/fragments
 
+## 0.20.0
+
+### Minor Changes
+
+- cb1fae4: Add membership dashboard: membership report (WoW/MoM, churn/retention, tiers, custom ranges), member list and history, and Excel exports
+
 ## 0.19.0
 
 ### Minor Changes

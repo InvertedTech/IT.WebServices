@@ -40,6 +40,8 @@ enum DashboardRange {
   DASHBOARD_RANGE_LAST_3_MONTHS = 2;
   DASHBOARD_RANGE_LAST_6_MONTHS = 3;
   DASHBOARD_RANGE_LAST_1_YEAR = 4;
+  DASHBOARD_RANGE_ALL_TIME = 5;      // membership report only; other reports treat it as LAST_30_DAYS
+  DASHBOARD_RANGE_CUSTOM = 6;        // echoed when a custom StartUTC/EndUTC was used
 }
 
 message CountSeriesPoint {

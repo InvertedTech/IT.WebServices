@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;          // ← NEW (for DateTime.ParseExact)
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Google.Protobuf.WellKnownTypes; // ← NEW (for Timestamp)
@@ -15,11 +16,13 @@ namespace IT.WebServices.Dashboard.Services.Data
     internal class SqlSubscriptionDataProvider : ISubscriptionDataProvider
     {
         public readonly MySQLHelper sql;
+        private readonly SettingsHelper settings;
         private readonly ILogger log;
 
-        public SqlSubscriptionDataProvider(MySQLHelper sql, ILogger<SqlSubscriptionDataProvider> log)
+        public SqlSubscriptionDataProvider(MySQLHelper sql, SettingsHelper settings, ILogger<SqlSubscriptionDataProvider> log)
         {
             this.sql = sql;
+            this.settings = settings;
             this.log = log;
         }
 
@@ -181,13 +184,61 @@ namespace IT.WebServices.Dashboard.Services.Data
                 kpis.CanceledSubscriptionsSeries.AddRange(canceledSeriesList);
                 kpis.TotalRevenueSeries.AddRange(revenueSeriesList);
 
+                // ==================== 3. Top plans by revenue ====================
+                kpis.TopPlansByRevenue.AddRange(await GetTopPlansByRevenue());
+
                 return kpis;
             }
             catch (Exception ex)
             {
-                log.LogError(ex.Message, ex);
+                log.LogError(ex, "Error loading subscription KPIs");
                 return null;
             }
+        }
+
+        // Recurring revenue of active subscriptions grouped by subscription tier, so the plans add up to
+        // TotalSubscriptionRevenue.CurrentCents. A subscription belongs to the highest tier whose price it
+        // meets (same rule as SubscriptionLevel); anything below the cheapest tier is grouped as "Other".
+        private async Task<List<TopPlanByRevenue>> GetTopPlansByRevenue()
+        {
+            const string query = @"
+                SELECT
+                    CAST(COALESCE(AmountCents, 0) AS SIGNED) AS amount_cents,
+                    CAST(COALESCE(SUM(AmountCents), 0) AS SIGNED) AS revenue_cents
+                FROM Payment_Generic_Subscription
+                WHERE Status = 2
+                GROUP BY amount_cents
+            ";
+
+            var tiers = TierResolver.FromSettings(settings);
+
+            var byPlan = new Dictionary<string, TopPlanByRevenue>();
+
+            await using (var reader = await sql.ReturnReader(query))
+            {
+                while (await reader.ReadAsync())
+                {
+                    var amountCents = reader.GetInt64(0);
+                    var revenueCents = reader.GetInt64(1);
+
+                    var tier = tiers.Resolve(amountCents);
+                    var planId = tier.PlanId;
+                    var planName = tier.PlanName;
+
+                    if (!byPlan.TryGetValue(planId, out var plan))
+                    {
+                        plan = new TopPlanByRevenue { PlanId = planId, PlanName = planName };
+                        byPlan[planId] = plan;
+                    }
+
+                    plan.RevenueCents += revenueCents;
+                }
+            }
+
+            return byPlan.Values
+                .Where(p => p.RevenueCents > 0)
+                .OrderByDescending(p => p.RevenueCents)
+                .ToList();
         }
 
         public async Task<PaidSubscriptionsReport> GetPaidSubscriptions(DashboardRange range)
