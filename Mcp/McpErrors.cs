@@ -16,7 +16,8 @@ namespace IT.WebServices.Mcp
         string Code,
         string Message,
         IReadOnlyList<McpFieldIssue>? Issues = null,
-        bool Retryable = false);
+        bool Retryable = false,
+        int? RetryAfterSeconds = null);
 
     public static class McpErrors
     {
@@ -92,6 +93,8 @@ namespace IT.WebServices.Mcp
     {
         public static async Task<T> RunAsync<T>(Func<Task<T>> body)
         {
+            McpCallContext.Begin();
+
             try
             {
                 return await body();

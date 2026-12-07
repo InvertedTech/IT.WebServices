@@ -1,5 +1,6 @@
 ﻿using IT.WebServices.Authentication;
 using IT.WebServices.Fragments.Content;
+using IT.WebServices.Settings;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Threading;
@@ -12,12 +13,42 @@ namespace IT.WebServices.Mcp.Tools
         private readonly ONUserHelper _userHelper;
         private readonly ContentInterface.ContentInterfaceClient _content;
         private readonly McpSettings _settings;
+        private readonly ISettingsService _siteSettings;
 
-        public CMSTools(ONUserHelper userHelper, ContentInterface.ContentInterfaceClient content, McpSettings settings)
+        public CMSTools(ONUserHelper userHelper, ContentInterface.ContentInterfaceClient content, McpSettings settings, ISettingsService siteSettings)
         {
             _userHelper = userHelper;
             _content = content;
             _settings = settings;
+            _siteSettings = siteSettings;
+        }
+
+        [McpServerTool(Name = "ListCategories")]
+        [Description("Lists the site's content categories. Put CategoryId values in CategoryIds when drafting or updating content. A category with a ParentCategoryId is a subcategory of that category.")]
+        public Task<string> ListCategoriesAsync()
+        {
+            return McpTool.RunAsync(async () =>
+            {
+                await _settings.RequireReadAsync(McpSection.Cms);
+
+                var data = await _siteSettings.GetPublicDataInternal();
+
+                return data?.Public?.CMS?.Categories.ToJsonArray() ?? "[]";
+            });
+        }
+
+        [McpServerTool(Name = "ListChannels")]
+        [Description("Lists the site's channels. Put ChannelId values in ChannelIds when drafting or updating content. A channel with a ParentChannelId is a sub-channel of that channel.")]
+        public Task<string> ListChannelsAsync()
+        {
+            return McpTool.RunAsync(async () =>
+            {
+                await _settings.RequireReadAsync(McpSection.Cms);
+
+                var data = await _siteSettings.GetPublicDataInternal();
+
+                return data?.Public?.CMS?.Channels.ToJsonArray() ?? "[]";
+            });
         }
 
         [McpServerTool(Name = "ListContent")]
@@ -110,7 +141,7 @@ namespace IT.WebServices.Mcp.Tools
         }
 
         [McpServerTool(Name = "DraftContent")]
-        [Description("Creates a new unpublished draft content item. The draft is never published; a person publishes it from the admin site.")]
+        [Description("Creates a new unpublished draft content item. Creating a draft never publishes it: publish it afterwards with PublishContent if publishing is allowed in the MCP settings, or leave it for a person to publish from the admin site. Get the IDs for CategoryIds and ChannelIds from ListCategories and ListChannels.")]
         public Task<string> DraftContentAsync(
             [Description("The body of the content request")] CreateContentRequest req,
             CancellationToken cancellationToken = default)

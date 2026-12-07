@@ -1,6 +1,7 @@
 using IT.WebServices.Fragments.Settings;
 using IT.WebServices.Settings;
 using ModelContextProtocol;
+using System;
 using System.Threading.Tasks;
 
 namespace IT.WebServices.Mcp
@@ -8,10 +9,12 @@ namespace IT.WebServices.Mcp
     public class McpSettings
     {
         private readonly ISettingsService settingsService;
+        private readonly McpRateLimiter limiter;
 
-        public McpSettings(ISettingsService settingsService)
+        public McpSettings(ISettingsService settingsService, McpRateLimiter limiter)
         {
             this.settingsService = settingsService;
+            this.limiter = limiter;
         }
 
         public async Task<McpPrivateRecord> GetAsync()
@@ -44,6 +47,8 @@ namespace IT.WebServices.Mcp
                 throw Disabled($"{section} tools are turned off in the MCP settings.");
             if (!IsReadOn(s, section))
                 throw Disabled($"Reading {section} is turned off in the MCP settings.");
+
+            CountRead(s);
         }
 
         public async Task RequireWriteAsync(McpSection section)
@@ -58,6 +63,8 @@ namespace IT.WebServices.Mcp
                 throw Disabled("MCP is in read-only mode.");
             if (!IsEditDraftsOn(s, section))
                 throw Disabled($"Editing {section} drafts is turned off in the MCP settings.");
+
+            CountWrite(s);
         }
 
         private static bool IsEditDraftsOn(McpPrivateRecord s, McpSection section) => section switch
@@ -105,6 +112,51 @@ namespace IT.WebServices.Mcp
                 throw Disabled("MCP is in read-only mode.");
             if (s.Comments?.Moderate != true)
                 throw Disabled("Comment moderation is turned off in the MCP settings.");
+
+            CountWrite(s);
+        }
+
+        private void CountRead(McpPrivateRecord s)
+        {
+            var call = McpCallContext.Current;
+            if (call?.ReadCounted == true)
+                return;
+
+            var hit = limiter.TryAcquireRead(s.Limits?.ReadRequestsPerMinute ?? 0);
+            if (hit != null)
+                throw RateLimited(hit);
+
+            if (call != null)
+                call.ReadCounted = true;
+        }
+
+        private void CountWrite(McpPrivateRecord s)
+        {
+            var call = McpCallContext.Current;
+            if (call?.WriteCounted == true)
+                return;
+
+            var hit = limiter.TryAcquireWrite(s.Limits?.WriteRequestsPerMinute ?? 0, s.Limits?.WriteRequestsPerDay ?? 0);
+            if (hit != null)
+                throw RateLimited(hit);
+
+            if (call != null)
+                call.WriteCounted = true;
+        }
+
+        private static McpException RateLimited(McpRateLimitHit hit)
+        {
+            var seconds = (int)Math.Ceiling(hit.RetryAfter.TotalSeconds);
+            var wait = seconds >= 3600 ? $"{Math.Ceiling(seconds / 3600.0)} hours"
+                : seconds >= 120 ? $"{Math.Ceiling(seconds / 60.0)} minutes"
+                : $"{seconds} seconds";
+
+            return new McpToolError(
+                "rate_limited",
+                $"Too many {hit.Kind} requests: the MCP settings allow {hit.Limit} per {hit.Window}. Try again in about {wait}.",
+                null,
+                true,
+                seconds).ToException();
         }
 
         private async Task<McpOwnerRecord> GetOwnerAsync()

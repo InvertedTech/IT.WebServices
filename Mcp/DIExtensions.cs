@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 
 namespace Microsoft.Extensions.DependencyInjection
 {
@@ -13,6 +14,7 @@ namespace Microsoft.Extensions.DependencyInjection
     {
         public static IServiceCollection AddMcpClasses(this IServiceCollection services)
         {
+            services.AddSingleton(new McpRateLimiter(TimeProvider.System));
             services.AddScoped<McpSettings>();
 
             services.AddGrpcClient<ContentInterface.ContentInterfaceClient>();
