@@ -304,10 +304,11 @@ namespace IT.WebServices.Content.CMS.Services.Data
                 await categoryProvider.Update(content);
                 await channelProvider.Update(content);
             }
-            catch (Exception e)
+            catch (Exception)
             {
-                Console.WriteLine(e.Message);
-                Console.WriteLine(e.StackTrace);
+                // Don't swallow write failures: callers must know the record was not saved.
+                // ContentService logs the failure with the ContentID and returns an APIError.
+                throw;
             }
         }
     }

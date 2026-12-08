@@ -117,6 +117,10 @@ namespace IT.WebServices.Content.CMS.Services
                 };
             }
 
+            var validationError = ValidateRequest(request);
+            if (validationError != null)
+                return new CreateContentResponse() { Error = validationError };
+
             if (!IsValid(request.Public, request.Private))
             {
                 return new CreateContentResponse()
@@ -140,7 +144,9 @@ namespace IT.WebServices.Content.CMS.Services
                 },
             };
 
-            await dataProvider.Save(record);
+            if (!await TrySave(record, "CreateContent"))
+                return new CreateContentResponse() { Error = SaveFailedError() };
+
             var createdSnapshot = record.Public.Data?.ToString() ?? "null";
             await auditLogHelper.TryLogEvent(
                 new AuditLogEntry
@@ -561,6 +567,10 @@ namespace IT.WebServices.Content.CMS.Services
         [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         public override async Task<ModifyContentResponse> ModifyContent(ModifyContentRequest request, ServerCallContext context)
         {
+            var validationError = ValidateRequest(request);
+            if (validationError != null)
+                return new ModifyContentResponse() { Error = validationError };
+
             if (!IsValid(request.Public, request.Private))
             {
                 return new ModifyContentResponse()
@@ -588,7 +598,9 @@ namespace IT.WebServices.Content.CMS.Services
             var afterPublicData = record.Public.Data?.ToString() ?? "null";
             var afterPrivateData = record.Private.Data?.ToString() ?? "null";
 
-            await dataProvider.Save(record);
+            if (!await TrySave(record, "ModifyContent"))
+                return new ModifyContentResponse() { Error = SaveFailedError() };
+
             await auditLogHelper.TryLogEvent(
                 new AuditLogEntry
                 {
@@ -638,7 +650,9 @@ namespace IT.WebServices.Content.CMS.Services
             var publishOnAfter = record.Public.PublishOnUTC?.ToDateTimeOffset().ToString("o") ?? "null";
             var publishedByAfter = record.Private.PublishedBy ?? "null";
 
-            await dataProvider.Save(record);
+            if (!await TrySave(record, "PublishContent"))
+                return new PublishContentResponse() { Error = SaveFailedError() };
+
             await auditLogHelper.TryLogEvent(
                 new AuditLogEntry
                 {
@@ -922,6 +936,36 @@ namespace IT.WebServices.Content.CMS.Services
                     break;
             }
         }
+
+        private static APIError ValidateRequest(Google.Protobuf.IMessage request)
+        {
+            var validationResult = new ProtoValidate.Validator().Validate(request, false);
+            if (validationResult.Violations.Count == 0)
+                return null;
+
+            var error = GenericErrorExtensions.FromProtoValidateResult(validationResult, APIErrorReason.ErrorReasonValidationFailed, "Validation failed");
+            if (error.Validation.Count > 0)
+                error.Message = "Validation failed: " + string.Join("; ", error.Validation.Select(v => $"{v.Field}: {v.Message}"));
+
+            return error;
+        }
+
+        private async Task<bool> TrySave(ContentRecord record, string operation)
+        {
+            try
+            {
+                await dataProvider.Save(record);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "{Operation} failed to save content {ContentID}", operation, record?.Public?.ContentID);
+                return false;
+            }
+        }
+
+        private static APIError SaveFailedError() =>
+            GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonUnknown, "Failed to save content");
 
         private bool IsValid(ContentPublicData pubData, ContentPrivateData privData)
         {

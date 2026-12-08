@@ -37,20 +37,24 @@ message ContentPrivateRecord {
 }
 
 message ContentPublicData {
+  // CMS_Content.Title is varchar(255) utf8mb4; 200 is the existing (stricter) product limit
   string Title = 1 [
     (buf.validate.field).required = true,
     (buf.validate.field).string.min_len = 3,
     (buf.validate.field).string.max_len = 200
   ];
+  // CMS_Content.Description is varchar(255) utf8mb4 (counts code points, same as max_len)
   string Description = 2 [
-    (buf.validate.field).string.max_len = 500
+    (buf.validate.field).string.max_len = 255
   ];
+  // CMS_Content.Author is varchar(100) utf8mb4
   string Author = 3 [(buf.validate.field).string.max_len = 100];
   string AuthorID = 13 [
     (buf.validate.field).string.uuid = true];
+  // CMS_Content.URL is varchar(100) utf8mb4
   string URL = 4 [
     (buf.validate.field).string.min_len = 3,
-    (buf.validate.field).string.max_len = 200
+    (buf.validate.field).string.max_len = 100
   ];
   string FeaturedImageAssetID = 6 [(buf.validate.field).string.uuid = true];
   uint32 SubscriptionLevel = 7 [(buf.validate.field).uint32.gte = 0];
@@ -83,18 +87,21 @@ message ContentPrivateData {
   }
 
   // OldContentID is optional and may be server-filled; allow empty on requests
-  string OldContentID = 51;
+  // CMS_Content.OldContentID is varchar(100) utf8mb4
+  string OldContentID = 51 [(buf.validate.field).string.max_len = 100];
 }
 
 message AudioContentPublicData {
-  string HtmlBody = 1 [(buf.validate.field).string.min_len = 1];
+  // CMS_Content.HtmlBody is TEXT: 65,535 bytes, so limit bytes, not characters
+  string HtmlBody = 1 [(buf.validate.field).string.min_len = 1, (buf.validate.field).string.max_bytes = 65535];
   string AudioAssetID = 2 [(buf.validate.field).required = true, (buf.validate.field).string.uuid = true];
 }
 message AudioContentPrivateData {
 }
 
 message PictureContentPublicData {
-  string HtmlBody = 1;
+  // CMS_Content.HtmlBody is TEXT: 65,535 bytes
+  string HtmlBody = 1 [(buf.validate.field).string.max_bytes = 65535];
   repeated string ImageAssetIDs = 2 [
     (buf.validate.field).repeated.items.string.uuid = true,
     (buf.validate.field).repeated.min_items = 1
@@ -104,7 +111,8 @@ message PictureContentPrivateData {
 }
 
 message VideoContentPublicData {
-  string HtmlBody = 1;
+  // CMS_Content.HtmlBody is TEXT: 65,535 bytes
+  string HtmlBody = 1 [(buf.validate.field).string.max_bytes = 65535];
   bool IsLiveStream = 2;
   bool IsLive = 3;
   string RumbleVideoId = 11 [(buf.validate.field).string.max_len = 100];
@@ -114,7 +122,8 @@ message VideoContentPrivateData {
 }
 
 message WrittenContentPublicData {
-  string HtmlBody = 1 [(buf.validate.field).required = true, (buf.validate.field).string.min_len = 1];
+  // CMS_Content.HtmlBody is TEXT: 65,535 bytes
+  string HtmlBody = 1 [(buf.validate.field).required = true, (buf.validate.field).string.min_len = 1, (buf.validate.field).string.max_bytes = 65535];
 }
 message WrittenContentPrivateData {
 }

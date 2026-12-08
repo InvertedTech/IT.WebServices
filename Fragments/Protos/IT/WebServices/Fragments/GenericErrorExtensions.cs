@@ -92,33 +92,51 @@ namespace IT.WebServices.Fragments
             if (violation == null)
                 return string.Empty;
 
-            var simple = GetStringProperty(violation, "Field", "Path");
-            if (!string.IsNullOrWhiteSpace(simple))
-                return simple;
-
-            var fieldPathProperty = violation.GetType().GetProperty("FieldPath");
-            var fieldPath = fieldPathProperty?.GetValue(violation);
-            if (fieldPath != null)
+            // protovalidate's Violation.Field is a FieldPath message whose ToString() is JSON,
+            // so prefer joining its element names (e.g. "Public.Description").
+            foreach (var propName in new[] { "Field", "FieldPath", "Path" })
             {
-                var fieldPathString = fieldPath.ToString();
-                if (!string.IsNullOrWhiteSpace(fieldPathString))
-                    return fieldPathString;
+                var value = violation.GetType().GetProperty(propName)?.GetValue(violation);
+                if (value == null)
+                    continue;
 
-                var segmentsProperty = fieldPath.GetType().GetProperty("Segments");
-                var segments = segmentsProperty?.GetValue(fieldPath) as System.Collections.IEnumerable;
-                if (segments != null)
+                if (value is string str)
                 {
-                    var parts = new List<string>();
-                    foreach (var segment in segments)
-                    {
-                        var name = GetStringProperty(segment, "Field", "Name");
-                        if (!string.IsNullOrWhiteSpace(name))
-                            parts.Add(name);
-                    }
-
-                    if (parts.Count > 0)
-                        return string.Join(".", parts);
+                    if (!string.IsNullOrWhiteSpace(str))
+                        return str;
+                    continue;
                 }
+
+                var joined = JoinPathElements(value);
+                if (!string.IsNullOrWhiteSpace(joined))
+                    return joined;
+
+                var asString = value.ToString();
+                if (!string.IsNullOrWhiteSpace(asString))
+                    return asString;
+            }
+
+            return string.Empty;
+        }
+
+        private static string JoinPathElements(object fieldPath)
+        {
+            foreach (var listName in new[] { "Elements", "Segments" })
+            {
+                var items = fieldPath.GetType().GetProperty(listName)?.GetValue(fieldPath) as System.Collections.IEnumerable;
+                if (items == null)
+                    continue;
+
+                var parts = new List<string>();
+                foreach (var item in items)
+                {
+                    var name = GetStringProperty(item, "FieldName", "Field", "Name");
+                    if (!string.IsNullOrWhiteSpace(name))
+                        parts.Add(name);
+                }
+
+                if (parts.Count > 0)
+                    return string.Join(".", parts);
             }
 
             return string.Empty;
