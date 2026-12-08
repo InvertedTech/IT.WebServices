@@ -39,7 +39,7 @@ message MembershipPeriodMetrics {
   int64 NetGrowth = 10;               // ActiveAtEnd - ActiveAtStart  (= New + Returning-restarts - Expirations)
   double ChurnRate = 11;              // share of ActiveAtStart members without access at the end (0..1)
   double RetentionRate = 12;          // 1 - ChurnRate (0..1)
-  int64 MrrCentsAtEnd = 13;           // recurring amount of subscriptions active at the end
+  int64 MrrCentsAtEnd = 13;           // sum of each member's current subscription amount at the end (one per member)
   int64 RevenueCents = 14;            // completed subscription payments in the period
   bool IsPartial = 15;                // period ends in the future; values are to-date
 }

@@ -50,7 +50,9 @@ All counts are distinct users unless noted. For a period `[start, end)`:
 - **Expired**: memberships whose access ended
 - **Net growth**: active at end − active at start (= new + resubscriptions − expired)
 - **Churn rate**: share of members active at the start without access at the end; **retention** = 1 − churn
-- **MRR (end)**: recurring amount of subscriptions active at the end
+- **MRR (end)**: monthly amount of each member's current subscription, summed over members with access at the
+  end (one subscription per member; when a member has overlapping subscriptions, the highest-priced active one
+  counts, the same one that decides their tier). Excludes never-paid subscriptions, like Active.
 - **Revenue**: completed payments in the period (before tax)
 
 Comparisons: *Summary* compares with the equal-length period immediately before. *WoW* compares this week

@@ -65,7 +65,12 @@ namespace IT.WebServices.Dashboard.Services.Membership
 
         public bool Covers(DateTime t) => Start <= t && (End == null || t < End.Value);
 
-        public TierInfo TierAt(DateTime t)
+        public TierInfo TierAt(DateTime t) => CurrentSubscriptionAt(t).Tier;
+
+        // The one subscription that represents this membership at t: the highest-priced active one
+        // (overlaps happen during plan changes, processor switches and stale never-closed rows).
+        // Both the member's tier and their MRR come from this subscription, so they always agree.
+        public LedgerSubscription CurrentSubscriptionAt(DateTime t)
         {
             LedgerSubscription best = null;
             foreach (var s in Subs)
@@ -78,7 +83,7 @@ namespace IT.WebServices.Dashboard.Services.Membership
                     if (s.Start <= t && (best == null || s.Start > best.Start || (s.Start == best.Start && s.Row.AmountCents > best.Row.AmountCents)))
                         best = s;
 
-            return (best ?? Subs[0]).Tier;
+            return best ?? Subs[0];
         }
     }
 
@@ -97,14 +102,10 @@ namespace IT.WebServices.Dashboard.Services.Membership
             return null;
         }
 
+        // Monthly recurring amount at t: the current subscription of the membership covering t, counted once.
+        // Summing every subscription active at t over-counts members whose old rows were never closed.
         public long RecurringCentsAt(DateTime t)
-        {
-            long total = 0;
-            foreach (var s in Subscriptions)
-                if (s.ActiveAt(t))
-                    total += s.Row.AmountCents;
-            return total;
-        }
+            => SpellAt(t)?.CurrentSubscriptionAt(t).Row.AmountCents ?? 0;
     }
 
     public sealed class MembershipLedger
@@ -260,7 +261,7 @@ namespace IT.WebServices.Dashboard.Services.Membership
                 if (inB)
                 {
                     activeEnd++;
-                    mrr += m.RecurringCentsAt(eff);
+                    mrr += spB.CurrentSubscriptionAt(eff).Row.AmountCents;
                 }
                 if (inA && !inB) lost++;
 

@@ -56,7 +56,7 @@ namespace IT.WebServices.Dashboard.Services.Export
             new("Retention rate", Kind.Rate, null, m => m.RetentionRate, c => c.RetentionRateChange,
                 "1 - churn rate. Change is in percentage points."),
             new("Monthly recurring revenue (end)", Kind.Money, m => m.MrrCentsAtEnd, null, c => c.MrrCentsAtEndPercent,
-                "Recurring amount of all subscriptions active at the end of the period."),
+                "Monthly amount of each member's current subscription, summed over members with access at the end of the period (one subscription per member)."),
             new("Revenue collected", Kind.Money, m => m.RevenueCents, null, c => c.RevenueCentsPercent,
                 "Completed subscription payments in the period (before tax)."),
         };
