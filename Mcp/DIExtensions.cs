@@ -24,8 +24,12 @@ namespace Microsoft.Extensions.DependencyInjection
             services
                 .AddMcpServer()
                 .WithHttpTransport()
+                // Applies [Authorize] on tools: tools/list leaves out tools the user's roles
+                // can't use, and tools/call refuses them. Uses the app's AddAuthorization().
+                .AddAuthorizationFilters()
                 .WithTools<CMSTools>()
-                .WithTools<CommentTools>().WithTools<AssetTools>();
+                .WithTools<CommentTools>()
+                .WithTools<AssetTools>();
 
             return services;
         }

@@ -1,6 +1,7 @@
 ﻿using Google.Protobuf;
 using IT.WebServices.Authentication;
 using IT.WebServices.Fragments.Content;
+using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Server;
 using System;
 using System.ComponentModel;
@@ -31,6 +32,7 @@ namespace IT.WebServices.Mcp.Tools
             _settings = settings;
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT_OR_SERVICE)]
         [McpServerTool(Name = "CreateImageAsset")]
         [Description("Creates a new image asset and returns its record, including the AssetID to use as a featured image or in picture content. Provide the image either as base64 data (for example an image you generated) or as a public http(s) URL for the server to download. Provide exactly one of base64Data and sourceUrl.")]
         public Task<string> CreateImageAssetAsync(

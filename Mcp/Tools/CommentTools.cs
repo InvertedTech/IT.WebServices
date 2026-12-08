@@ -1,5 +1,6 @@
 ﻿using IT.WebServices.Authentication;
 using IT.WebServices.Fragments.Comment;
+using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Threading;
@@ -74,6 +75,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_MODERATE_COMMENT)]
         [McpServerTool(Name = "PinComment")]
         [Description("Pins a comment to the top of its thread. Requires comment moderation to be allowed in the MCP settings.")]
         public Task<string> PinCommentAsync(
@@ -94,6 +96,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_MODERATE_COMMENT)]
         [McpServerTool(Name = "UnpinComment")]
         [Description("Unpins a comment. Requires comment moderation to be allowed in the MCP settings.")]
         public Task<string> UnpinCommentAsync(
@@ -114,6 +117,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_MODERATE_COMMENT)]
         [McpServerTool(Name = "DeleteComment")]
         [Description("Deletes a comment as a moderator. Requires comment moderation to be allowed in the MCP settings.")]
         public Task<string> DeleteCommentAsync(
@@ -134,6 +138,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_MODERATE_COMMENT)]
         [McpServerTool(Name = "UndeleteComment")]
         [Description("Restores a deleted comment. Requires comment moderation to be allowed in the MCP settings.")]
         public Task<string> UndeleteCommentAsync(

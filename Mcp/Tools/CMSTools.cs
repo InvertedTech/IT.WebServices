@@ -1,6 +1,7 @@
 ﻿using IT.WebServices.Authentication;
 using IT.WebServices.Fragments.Content;
 using IT.WebServices.Settings;
+using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Server;
 using System.ComponentModel;
 using System.Threading;
@@ -51,6 +52,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         [McpServerTool(Name = "ListContent")]
         [Description("Lists the content available in the CMS, newest first, including unpublished drafts. Returns one page of records with paging totals.")]
         public Task<string> ListContentAsync(
@@ -100,6 +102,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         [McpServerTool(Name = "GetContent")]
         [Description("Gets the full record of one content item by its ID, including unpublished drafts.")]
         public Task<string> GetContentAsync(
@@ -140,6 +143,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         [McpServerTool(Name = "DraftContent")]
         [Description("Creates a new unpublished draft content item. Creating a draft never publishes it: publish it afterwards with PublishContent if publishing is allowed in the MCP settings, or leave it for a person to publish from the admin site. Get the IDs for CategoryIds and ChannelIds from ListCategories and ListChannels.")]
         public Task<string> DraftContentAsync(
@@ -160,6 +164,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         [McpServerTool(Name = "UpdateContent")]
         [Description("Replaces the public and private data of an existing content item. Send the full record as returned by GetContent, with your changes applied. Fails with a conflict if the item changed since you read it.")]
         public Task<string> UpdateContentAsync(
@@ -196,6 +201,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_PUBLISH)]
         [McpServerTool(Name = "PublishContent")]
         [Description("Publishes a content item, now or at a future time. Requires publishing to be allowed in the MCP settings.")]
         public Task<string> PublishContentAsync(
@@ -227,6 +233,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_PUBLISH)]
         [McpServerTool(Name = "UnpublishContent")]
         [Description("Takes a content item back to an unpublished draft. Requires publishing to be allowed in the MCP settings.")]
         public Task<string> UnpublishContentAsync(
@@ -249,6 +256,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_PUBLISH)]
         [McpServerTool(Name = "DeleteContent")]
         [Description("Deletes a content item. Requires deleting to be allowed in the MCP settings.")]
         public Task<string> DeleteContentAsync(
@@ -271,6 +279,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_PUBLISH)]
         [McpServerTool(Name = "UndeleteContent")]
         [Description("Restores a deleted content item. Requires deleting to be allowed in the MCP settings.")]
         public Task<string> UndeleteContentAsync(
