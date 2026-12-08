@@ -79,7 +79,7 @@ namespace IT.WebServices.Dashboard.Services.Data
             }
             catch (Exception ex)
             {
-                log.LogError(ex.Message, ex);
+                log.LogError(ex, "Error loading user KPIs");
                 return null;
             }
         }

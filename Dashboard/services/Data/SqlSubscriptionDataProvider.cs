@@ -4,21 +4,25 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;          // ← NEW (for DateTime.ParseExact)
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Google.Protobuf.WellKnownTypes; // ← NEW (for Timestamp)
 using IT.WebServices.Dashboard.Services.Helpers;
+using MySql.Data.MySqlClient;
 
 namespace IT.WebServices.Dashboard.Services.Data
 {
     internal class SqlSubscriptionDataProvider : ISubscriptionDataProvider
     {
         public readonly MySQLHelper sql;
+        private readonly SettingsHelper settings;
         private readonly ILogger log;
 
-        public SqlSubscriptionDataProvider(MySQLHelper sql, ILogger<SqlSubscriptionDataProvider> log)
+        public SqlSubscriptionDataProvider(MySQLHelper sql, SettingsHelper settings, ILogger<SqlSubscriptionDataProvider> log)
         {
             this.sql = sql;
+            this.settings = settings;
             this.log = log;
         }
 
@@ -180,13 +184,207 @@ namespace IT.WebServices.Dashboard.Services.Data
                 kpis.CanceledSubscriptionsSeries.AddRange(canceledSeriesList);
                 kpis.TotalRevenueSeries.AddRange(revenueSeriesList);
 
+                // ==================== 3. Top plans by revenue ====================
+                kpis.TopPlansByRevenue.AddRange(await GetTopPlansByRevenue());
+
                 return kpis;
             }
             catch (Exception ex)
             {
-                log.LogError(ex.Message, ex);
+                log.LogError(ex, "Error loading subscription KPIs");
                 return null;
             }
+        }
+
+        // Recurring revenue of active subscriptions grouped by subscription tier, so the plans add up to
+        // TotalSubscriptionRevenue.CurrentCents. A subscription belongs to the highest tier whose price it
+        // meets (same rule as SubscriptionLevel); anything below the cheapest tier is grouped as "Other".
+        private async Task<List<TopPlanByRevenue>> GetTopPlansByRevenue()
+        {
+            const string query = @"
+                SELECT
+                    CAST(COALESCE(AmountCents, 0) AS SIGNED) AS amount_cents,
+                    CAST(COALESCE(SUM(AmountCents), 0) AS SIGNED) AS revenue_cents
+                FROM Payment_Generic_Subscription
+                WHERE Status = 2
+                GROUP BY amount_cents
+            ";
+
+            var tiers = TierResolver.FromSettings(settings);
+
+            var byPlan = new Dictionary<string, TopPlanByRevenue>();
+
+            await using (var reader = await sql.ReturnReader(query))
+            {
+                while (await reader.ReadAsync())
+                {
+                    var amountCents = reader.GetInt64(0);
+                    var revenueCents = reader.GetInt64(1);
+
+                    var tier = tiers.Resolve(amountCents);
+                    var planId = tier.PlanId;
+                    var planName = tier.PlanName;
+
+                    if (!byPlan.TryGetValue(planId, out var plan))
+                    {
+                        plan = new TopPlanByRevenue { PlanId = planId, PlanName = planName };
+                        byPlan[planId] = plan;
+                    }
+
+                    plan.RevenueCents += revenueCents;
+                }
+            }
+
+            return byPlan.Values
+                .Where(p => p.RevenueCents > 0)
+                .OrderByDescending(p => p.RevenueCents)
+                .ToList();
+        }
+
+        public async Task<PaidSubscriptionsReport> GetPaidSubscriptions(DashboardRange range)
+        {
+            try
+            {
+                if (range == DashboardRange.Unspecified)
+                    range = DashboardRange.Last30Days;
+
+                var today = DateTime.UtcNow.Date;
+                DateTime start;
+                int bucketCount;
+                SeriesGranularity granularity;
+                string bucketFormat; // fixed SQL fragment, never user input
+
+                switch (range)
+                {
+                    case DashboardRange.Last3Months:
+                        // 13 Monday-start weeks, including the current week
+                        var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7));
+                        start = weekStart.AddDays(-7 * 12);
+                        bucketCount = 13;
+                        granularity = SeriesGranularity.Week;
+                        bucketFormat = "DATE_FORMAT(DATE_SUB(DATE(PaidOnUTC), INTERVAL WEEKDAY(PaidOnUTC) DAY), '%Y-%m-%d')";
+                        break;
+                    case DashboardRange.Last6Months:
+                        start = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-5);
+                        bucketCount = 6;
+                        granularity = SeriesGranularity.Month;
+                        bucketFormat = "DATE_FORMAT(PaidOnUTC, '%Y-%m-01')";
+                        break;
+                    case DashboardRange.Last1Year:
+                        start = new DateTime(today.Year, today.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-11);
+                        bucketCount = 12;
+                        granularity = SeriesGranularity.Month;
+                        bucketFormat = "DATE_FORMAT(PaidOnUTC, '%Y-%m-01')";
+                        break;
+                    case DashboardRange.Last30Days:
+                    default:
+                        range = DashboardRange.Last30Days;
+                        start = today.AddDays(-29);
+                        bucketCount = 30;
+                        granularity = SeriesGranularity.Day;
+                        bucketFormat = "DATE_FORMAT(PaidOnUTC, '%Y-%m-%d')";
+                        break;
+                }
+
+                start = DateTime.SpecifyKind(start, DateTimeKind.Utc);
+                DateTime BucketEnd(DateTime s) => granularity switch
+                {
+                    SeriesGranularity.Week => s.AddDays(7),
+                    SeriesGranularity.Month => s.AddMonths(1),
+                    _ => s.AddDays(1),
+                };
+                // Weeks shift by 52 weeks so they stay Monday-aligned; days/months shift a calendar year
+                DateTime PreviousYear(DateTime s) => granularity == SeriesGranularity.Week
+                    ? s.AddDays(-364)
+                    : s.AddYears(-1);
+
+                // Build every bucket up front so empty periods show as zero
+                var buckets = new List<DateTime>(bucketCount);
+                var cursor = start;
+                for (var i = 0; i < bucketCount; i++)
+                {
+                    buckets.Add(cursor);
+                    cursor = BucketEnd(cursor);
+                }
+                var end = cursor;
+
+                var current = await QueryPaidBuckets(bucketFormat, start, end);
+                var previous = await QueryPaidBuckets(bucketFormat, PreviousYear(start), PreviousYear(end));
+
+                var report = new PaidSubscriptionsReport
+                {
+                    Range = range,
+                    Granularity = granularity,
+                    Period = new DateRange
+                    {
+                        Start = Timestamp.FromDateTime(start),
+                        End = Timestamp.FromDateTime(end),
+                    },
+                };
+
+                foreach (var bucketStart in buckets)
+                {
+                    current.TryGetValue(bucketStart, out var cur);
+                    report.Points.Add(new PaidSubscriptionsPoint
+                    {
+                        BucketStart = Timestamp.FromDateTime(bucketStart),
+                        BucketEnd = Timestamp.FromDateTime(BucketEnd(bucketStart)),
+                        NumSuccessfulSubs = cur.Count,
+                        AmountCents = cur.Cents,
+                    });
+                    report.TotalSuccessfulSubs += cur.Count;
+                    report.TotalAmountCents += cur.Cents;
+
+                    var prevStart = PreviousYear(bucketStart);
+                    previous.TryGetValue(prevStart, out var prev);
+                    report.PreviousYearPoints.Add(new PaidSubscriptionsPoint
+                    {
+                        BucketStart = Timestamp.FromDateTime(prevStart),
+                        BucketEnd = Timestamp.FromDateTime(BucketEnd(prevStart)),
+                        NumSuccessfulSubs = prev.Count,
+                        AmountCents = prev.Cents,
+                    });
+                    report.PreviousYearTotalSuccessfulSubs += prev.Count;
+                    report.PreviousYearTotalAmountCents += prev.Cents;
+                }
+
+                return report;
+            }
+            catch (Exception ex)
+            {
+                log.LogError(ex, "Error loading paid subscriptions report");
+                return null;
+            }
+        }
+
+        // bucketFormat must be one of the fixed SQL fragments above, never user input
+        private async Task<Dictionary<DateTime, (long Count, long Cents)>> QueryPaidBuckets(string bucketFormat, DateTime start, DateTime end)
+        {
+            var query = $@"
+                SELECT
+                    {bucketFormat} AS bucket_start,
+                    CAST(COUNT(*) AS SIGNED) AS num_successful_subs,
+                    CAST(COALESCE(SUM(AmountCents), 0) AS SIGNED) AS amount_cents
+                FROM Payment_Generic_Payment
+                WHERE Status = 2
+                    AND PaidOnUTC >= @start
+                    AND PaidOnUTC < @end
+                GROUP BY bucket_start
+            ";
+
+            var byBucket = new Dictionary<DateTime, (long Count, long Cents)>();
+            await using (var reader = await sql.ReturnReader(query,
+                new MySqlParameter("start", start),
+                new MySqlParameter("end", end)))
+            {
+                while (await reader.ReadAsync())
+                {
+                    var key = DateTime.ParseExact(reader.GetString(0), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+                    byBucket[key] = (reader.GetInt64(1), reader.GetInt64(2));
+                }
+            }
+
+            return byBucket;
         }
     }
 }

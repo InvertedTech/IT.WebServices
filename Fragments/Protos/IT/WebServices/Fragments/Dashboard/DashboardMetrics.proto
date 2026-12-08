@@ -33,6 +33,17 @@ enum SeriesGranularity {
   SERIES_GRANULARITY_MONTH = 3;
 }
 
+// Selectable time windows for dashboard reports.
+enum DashboardRange {
+  DASHBOARD_RANGE_UNSPECIFIED = 0; // treated as LAST_30_DAYS
+  DASHBOARD_RANGE_LAST_30_DAYS = 1;
+  DASHBOARD_RANGE_LAST_3_MONTHS = 2;
+  DASHBOARD_RANGE_LAST_6_MONTHS = 3;
+  DASHBOARD_RANGE_LAST_1_YEAR = 4;
+  DASHBOARD_RANGE_ALL_TIME = 5;      // membership report only; other reports treat it as LAST_30_DAYS
+  DASHBOARD_RANGE_CUSTOM = 6;        // echoed when a custom StartUTC/EndUTC was used
+}
+
 message CountSeriesPoint {
   google.protobuf.Timestamp BucketStart = 1;
   google.protobuf.Timestamp BucketEnd = 2;
@@ -74,6 +85,30 @@ message UserKpis {
   CountComparison NewUsers = 2;
   CountComparison DisabledUsers = 3;
   RatioComparison ChurnRate = 4;
+}
+
+// One bucket of successful (Payment_Complete) subscription payments.
+message PaidSubscriptionsPoint {
+  google.protobuf.Timestamp BucketStart = 1;
+  google.protobuf.Timestamp BucketEnd = 2; // exclusive
+  int64 NumSuccessfulSubs = 3;
+  int64 AmountCents = 4;
+}
+
+// "Paid Subscriptions" dashboard report.
+// Buckets: daily for 30 days, weekly (Monday start) for 3 months, monthly for 6 months / 1 year.
+message PaidSubscriptionsReport {
+  DashboardRange Range = 1;
+  SeriesGranularity Granularity = 2;
+  DateRange Period = 3;
+  int64 TotalSuccessfulSubs = 4;
+  int64 TotalAmountCents = 5;
+  repeated PaidSubscriptionsPoint Points = 6;
+  // Same buckets one year earlier (weeks shifted 52 weeks to stay Monday-aligned).
+  // PreviousYearPoints[i] lines up with Points[i].
+  repeated PaidSubscriptionsPoint PreviousYearPoints = 7;
+  int64 PreviousYearTotalSuccessfulSubs = 8;
+  int64 PreviousYearTotalAmountCents = 9;
 }
 
 message ContentKpis {

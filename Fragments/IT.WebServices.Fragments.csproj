@@ -65,6 +65,7 @@
     <None Remove="Protos\IT\WebServices\Fragments\Content\Stats\StatsViewInterface.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Dashboard\DashboardInterface.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Dashboard\DashboardMetrics.proto" />
+    <None Remove="Protos\IT\WebServices\Fragments\Dashboard\DashboardMembership.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Errors.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Merch\GenericMerchRecords.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Merch\MerchSettings.proto" />
@@ -138,6 +139,7 @@
     <Protobuf Include="Protos\IT\WebServices\Fragments\Content\Music\MusicRecord.proto" GrpcServices="None" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Dashboard\DashboardInterface.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Dashboard\DashboardMetrics.proto" />
+    <Protobuf Include="Protos\IT\WebServices\Fragments\Dashboard\DashboardMembership.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Errors.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Merch\AdminMerchInterface.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Merch\MerchInterface.proto" />

@@ -5,11 +5,48 @@ package IT.WebServices.Fragments.Dashboard;
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 import "Protos/IT/WebServices/Fragments/Dashboard/DashboardMetrics.proto";
+import "Protos/IT/WebServices/Fragments/Dashboard/DashboardMembership.proto";
 
 service DashboardInterface {
 	rpc GetKpis (GetKpisRequest) returns (GetKpisResponse) {
 		option (google.api.http) = {
 			get: "/api/admin/dashboard"
+		};
+	}
+
+	rpc GetPaidSubscriptions (GetPaidSubscriptionsRequest) returns (GetPaidSubscriptionsResponse) {
+		option (google.api.http) = {
+			get: "/api/admin/dashboard/paid-subscriptions"
+		};
+	}
+
+	rpc GetMembershipReport (GetMembershipReportRequest) returns (GetMembershipReportResponse) {
+		option (google.api.http) = {
+			get: "/api/admin/dashboard/membership"
+		};
+	}
+
+	rpc ListMembers (ListMembersRequest) returns (ListMembersResponse) {
+		option (google.api.http) = {
+			get: "/api/admin/dashboard/members"
+		};
+	}
+
+	rpc GetMemberHistory (GetMemberHistoryRequest) returns (GetMemberHistoryResponse) {
+		option (google.api.http) = {
+			get: "/api/admin/dashboard/members/{UserID}"
+		};
+	}
+
+	rpc ExportMembershipReport (ExportMembershipReportRequest) returns (ExportFileResponse) {
+		option (google.api.http) = {
+			get: "/api/admin/dashboard/membership/export"
+		};
+	}
+
+	rpc ExportMemberHistory (ExportMemberHistoryRequest) returns (ExportFileResponse) {
+		option (google.api.http) = {
+			get: "/api/admin/dashboard/members/{UserID}/export"
 		};
 	}
 }
@@ -21,4 +58,13 @@ message GetKpisResponse {
 	SubscriptionKpis Subscriptions = 2;
 	google.protobuf.Timestamp AsOfUTC = 3;
 	ContentKpis Content = 4;
+}
+
+message GetPaidSubscriptionsRequest {
+	DashboardRange Range = 1;
+}
+
+message GetPaidSubscriptionsResponse {
+	PaidSubscriptionsReport Report = 1;
+	google.protobuf.Timestamp AsOfUTC = 2;
 }

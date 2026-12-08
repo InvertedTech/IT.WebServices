@@ -1,0 +1,239 @@
+syntax = "proto3";
+
+package IT.WebServices.Fragments.Dashboard;
+
+import "google/protobuf/timestamp.proto";
+import "Protos/IT/WebServices/Fragments/Dashboard/DashboardMetrics.proto";
+
+// ============================================================================
+// Membership dashboard
+//
+// A "membership" is a continuous period during which a user holds at least one
+// subscription with access (processor subscriptions + manual/comped ones).
+// A subscription's access runs from CreatedOnUTC until:
+//   - canceled:  the later of CanceledOnUTC and its last PaidThruUTC
+//   - stopped:   its last PaidThruUTC (else ModifiedOnUTC)
+//   - active but past due: its last PaidThruUTC, once that is more than 7 days ago
+//   - otherwise: ongoing
+// Overlapping subscriptions (and gaps of up to 1 day) merge into one membership.
+// ============================================================================
+
+enum MembershipStatus {
+  MEMBERSHIP_STATUS_UNSPECIFIED = 0; // as a filter: all members
+  MEMBERSHIP_STATUS_ACTIVE = 1;      // has access, nothing scheduled to end it
+  MEMBERSHIP_STATUS_CANCELING = 2;   // has access, but canceled and will lapse at AccessEndsOnUTC
+  MEMBERSHIP_STATUS_LAPSED = 3;      // was a member, no access now
+}
+
+// All counts are distinct users unless the name says subscriptions.
+message MembershipPeriodMetrics {
+  DateRange Period = 1;
+  int64 ActiveAtStart = 2;            // members with access at Period.Start
+  int64 ActiveAtEnd = 3;              // members with access at Period.End (or now, if End is in the future)
+  int64 NewSubscribers = 4;           // first-ever membership started in the period
+  int64 ReturningSubscribers = 5;     // previously lapsed members who started a membership again
+  int64 Resubscriptions = 6;          // membership restarts (one user can return more than once)
+  int64 NewSubscriptions = 7;         // subscription records created (includes plan changes / processor switches)
+  int64 Cancellations = 8;            // subscriptions canceled in the period (access may continue to paid-thru date)
+  int64 Expirations = 9;              // memberships that lapsed (access ended) in the period
+  int64 NetGrowth = 10;               // ActiveAtEnd - ActiveAtStart  (= New + Returning-restarts - Expirations)
+  double ChurnRate = 11;              // share of ActiveAtStart members without access at the end (0..1)
+  double RetentionRate = 12;          // 1 - ChurnRate (0..1)
+  int64 MrrCentsAtEnd = 13;           // recurring amount of subscriptions active at the end
+  int64 RevenueCents = 14;            // completed subscription payments in the period
+  bool IsPartial = 15;                // period ends in the future; values are to-date
+}
+
+// Change of Current versus Previous.
+// *Percent fields are relative % changes (12.5 = +12.5%; 100 when Previous is 0 and Current > 0).
+// *Change fields are absolute differences (rates: 0.01 = 1 percentage point).
+message MembershipMetricChanges {
+  double ActiveAtEndPercent = 1;
+  double NewSubscribersPercent = 2;
+  double ReturningSubscribersPercent = 3;
+  double ResubscriptionsPercent = 4;
+  double NewSubscriptionsPercent = 5;
+  double CancellationsPercent = 6;
+  double ExpirationsPercent = 7;
+  int64 NetGrowthChange = 8;
+  double ChurnRateChange = 9;
+  double RetentionRateChange = 10;
+  double MrrCentsAtEndPercent = 11;
+  double RevenueCentsPercent = 12;
+}
+
+message MembershipComparison {
+  MembershipPeriodMetrics Current = 1;
+  MembershipPeriodMetrics Previous = 2;
+  MembershipMetricChanges Change = 3;
+}
+
+message MembershipSeriesPoint {
+  MembershipPeriodMetrics Metrics = 1;
+  // Versus the bucket before (week-over-week for weekly buckets, month-over-month for monthly).
+  MembershipMetricChanges ChangeFromPrevious = 2;
+}
+
+message MembershipTierBreakdown {
+  string PlanId = 1;           // tier price in cents as a string, or "other" for amounts below the cheapest tier
+  string PlanName = 2;
+  int64 TierAmountCents = 3;
+  MembershipPeriodMetrics Metrics = 4; // for the report period, members counted in the tier they held at the time
+  double ShareOfActiveAtEnd = 5;       // 0..1 of all members active at the end
+}
+
+message MembershipReport {
+  DashboardRange Range = 1;
+  SeriesGranularity Granularity = 2;
+  string PlanIdFilter = 3;                     // empty = all tiers
+  MembershipComparison Summary = 4;            // report period vs the equal-length period before it
+  MembershipComparison WeekOverWeek = 5;       // this week (Mon) to date vs last week to the same point
+  MembershipComparison MonthOverMonth = 6;     // this month to date vs last month to the same point
+  repeated MembershipSeriesPoint Points = 7;   // buckets over the report period
+  repeated MembershipTierBreakdown Tiers = 8;
+}
+
+message GetMembershipReportRequest {
+  DashboardRange Range = 1;                    // ignored when StartUTC/EndUTC are set
+  google.protobuf.Timestamp StartUTC = 2;      // custom range start (inclusive, rounded down to the day)
+  google.protobuf.Timestamp EndUTC = 3;        // custom range end (inclusive day, defaults to today)
+  SeriesGranularity Granularity = 4;           // unspecified = day up to 31 days, week up to 6 months, else month
+  string PlanId = 5;                           // optional tier filter (see MembershipTierBreakdown.PlanId)
+}
+
+message GetMembershipReportResponse {
+  MembershipReport Report = 1;
+  google.protobuf.Timestamp AsOfUTC = 2;
+}
+
+// ---------------------------------------------------------------- members
+
+message MemberSummary {
+  string UserID = 1;
+  string UserName = 2;
+  string DisplayName = 3;
+  string Email = 4;
+  MembershipStatus Status = 5;
+  string PlanId = 6;                                   // current tier, or last tier held if lapsed
+  string PlanName = 7;
+  int64 CurrentAmountCents = 8;                        // recurring amount of active subscriptions (0 if lapsed)
+  google.protobuf.Timestamp FirstSubscribedOnUTC = 9;
+  google.protobuf.Timestamp MemberSinceUTC = 10;       // start of the current (or most recent) membership
+  google.protobuf.Timestamp AccessEndsOnUTC = 11;      // set when canceling or lapsed
+  int32 TimesSubscribed = 12;                          // number of memberships (1 + times returned)
+  int64 TenureDays = 13;                               // total days with access across all memberships
+  int64 TotalPaidCents = 14;                           // completed payments, all time
+  google.protobuf.Timestamp LastPaymentOnUTC = 15;
+  int32 SubscriptionCount = 16;
+}
+
+message ListMembersRequest {
+  MembershipStatus Status = 1;                         // unspecified = all
+  string PlanId = 2;
+  string Search = 3;                                   // matches user name, display name, email or user id
+  google.protobuf.Timestamp JoinedAfterUTC = 4;        // first subscribed on/after
+  google.protobuf.Timestamp JoinedBeforeUTC = 5;       // first subscribed before
+  bool ReturningOnly = 6;                              // only members who subscribed more than once
+  int32 PageSize = 7;                                  // default 50, max 500
+  int32 PageOffset = 8;
+}
+
+message ListMembersResponse {
+  repeated MemberSummary Members = 1;
+  int64 TotalCount = 2;
+  int32 PageSize = 3;
+  int32 PageOffset = 4;
+}
+
+message MemberSubscription {
+  string SubscriptionID = 1;
+  string Processor = 2;                                // fortis, paypal, stripe or manual
+  string ProcessorSubscriptionID = 3;
+  string Status = 4;                                   // Active, Pending, Stopped, Paused, Unknown
+  int64 AmountCents = 5;
+  string PlanId = 6;
+  string PlanName = 7;
+  google.protobuf.Timestamp CreatedOnUTC = 8;
+  google.protobuf.Timestamp CanceledOnUTC = 9;
+  google.protobuf.Timestamp PaidThruUTC = 10;          // latest completed payment's paid-thru
+  google.protobuf.Timestamp AccessEndsOnUTC = 11;      // unset while ongoing
+  bool CountsAsMembership = 12;                        // false for never-paid pending subscriptions
+  int64 TotalPaidCents = 13;
+}
+
+message MemberPayment {
+  string PaymentID = 1;
+  string SubscriptionID = 2;
+  string Status = 3;                                   // Complete, Pending, Failed, Refunded, Unknown
+  int64 AmountCents = 4;
+  int64 TaxCents = 5;
+  int64 TotalCents = 6;
+  google.protobuf.Timestamp CreatedOnUTC = 7;
+  google.protobuf.Timestamp PaidOnUTC = 8;
+  google.protobuf.Timestamp PaidThruUTC = 9;
+}
+
+message MembershipSpell {
+  int32 Number = 1;                                    // 1 = first membership
+  google.protobuf.Timestamp StartUTC = 2;
+  google.protobuf.Timestamp EndUTC = 3;                // unset while ongoing
+  bool Ongoing = 4;
+  int64 DurationDays = 5;                              // to date when ongoing
+  string StartPlanName = 6;
+  string EndPlanName = 7;
+}
+
+enum MemberEventType {
+  MEMBER_EVENT_TYPE_UNSPECIFIED = 0;
+  MEMBER_EVENT_TYPE_JOINED = 1;
+  MEMBER_EVENT_TYPE_RESUBSCRIBED = 2;
+  MEMBER_EVENT_TYPE_PLAN_CHANGED = 3;                  // new subscription started during a membership
+  MEMBER_EVENT_TYPE_CANCELED = 4;
+  MEMBER_EVENT_TYPE_EXPIRED = 5;                       // membership lapsed
+  MEMBER_EVENT_TYPE_PAYMENT_SUCCEEDED = 6;
+  MEMBER_EVENT_TYPE_PAYMENT_FAILED = 7;
+  MEMBER_EVENT_TYPE_PAYMENT_REFUNDED = 8;
+}
+
+message MemberLifecycleEvent {
+  google.protobuf.Timestamp OnUTC = 1;
+  MemberEventType Type = 2;
+  string Description = 3;
+  string SubscriptionID = 4;
+  int64 AmountCents = 5;
+}
+
+message GetMemberHistoryRequest {
+  string UserID = 1;
+}
+
+message GetMemberHistoryResponse {
+  MemberSummary Member = 1;
+  repeated MemberSubscription Subscriptions = 2;
+  repeated MemberPayment Payments = 3;
+  repeated MembershipSpell Memberships = 4;
+  repeated MemberLifecycleEvent Events = 5;            // oldest first
+}
+
+// ---------------------------------------------------------------- export
+
+message ExportMembershipReportRequest {
+  DashboardRange Range = 1;
+  google.protobuf.Timestamp StartUTC = 2;
+  google.protobuf.Timestamp EndUTC = 3;
+  SeriesGranularity Granularity = 4;
+  string PlanId = 5;
+  bool ExcludeMembers = 6;                             // leave out the Members sheet
+}
+
+message ExportMemberHistoryRequest {
+  string UserID = 1;
+}
+
+// An .xlsx workbook. Browsers can download the same files directly from
+// GET /api/admin/dashboard/export/membership.xlsx and /api/admin/dashboard/export/members/{UserID}.xlsx
+message ExportFileResponse {
+  bytes Data = 1;
+  string FileName = 2;
+  string ContentType = 3;
+}
