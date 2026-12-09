@@ -80,6 +80,11 @@
 			"import": "./dist/esm/Authentication/index.js",
 			"default": "./dist/esm/Authentication/index.js"
 		},
+		"./Authentication/OAuth": {
+			"types": "./dist/protos/Authentication/OAuth/index.d.ts",
+			"import": "./dist/esm/Authentication/OAuth/index.js",
+			"default": "./dist/esm/Authentication/OAuth/index.js"
+		},
 		"./Careers": {
 			"types": "./dist/protos/Careers/index.d.ts",
 			"import": "./dist/esm/Careers/index.js",

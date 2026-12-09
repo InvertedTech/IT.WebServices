@@ -166,6 +166,7 @@ message McpPrivateRecord {
   bool PagesEnabled = 5;
   repeated string AllowedOrigins = 6;
   McpLimits Limits = 7;
+  repeated string RedirectUriAllowList = 9;
   McpPagesAbilities Pages = 10;
   McpCmsAbilities Cms = 11;
   McpCommentsAbilities Comments = 12;
@@ -174,7 +175,8 @@ message McpPrivateRecord {
 message McpOwnerRecord {
   bool AllowAgentPublish = 1;
   bool AllowAgentDelete = 2;
-  string TokenSigningKeyRef = 3;
+  reserved 3;
+  reserved "TokenSigningKeyRef";
 }
 
 message NotificationPublicRecord {

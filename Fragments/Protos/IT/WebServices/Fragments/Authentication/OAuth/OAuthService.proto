@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+package IT.WebServices.Fragments.Authentication.OAuth;
+
+import "google/api/annotations.proto";
+import "buf/validate/validate.proto";
+import "Protos/IT/WebServices/Fragments/Errors.proto";
+import "Protos/IT/WebServices/Fragments/Authentication/OAuth/OAuthRecord.proto";
+
+service OAuthInterface {
+  rpc ListOAuthClients (ListOAuthClientsRequest) returns (ListOAuthClientsResponse)
+  {
+    option (google.api.http) = {
+      get: "/api/auth/admin/oauth/clients"
+    };
+  }
+
+  rpc DeleteOAuthClient (DeleteOAuthClientRequest) returns (DeleteOAuthClientResponse)
+  {
+    option (google.api.http) = {
+      post: "/api/auth/admin/oauth/clients/delete"
+      body: "*"
+    };
+  }
+
+  rpc ListOtherAgentConnections (ListOtherAgentConnectionsRequest) returns (ListOtherAgentConnectionsResponse)
+  {
+    option (google.api.http) = {
+      get: "/api/auth/admin/agents/{UserID}"
+    };
+  }
+
+  rpc RevokeOtherAgentConnection (RevokeOtherAgentConnectionRequest) returns (RevokeOtherAgentConnectionResponse)
+  {
+    option (google.api.http) = {
+      post: "/api/auth/admin/agents/{UserID}/{ConnectionID}/revoke"
+      body: "*"
+    };
+  }
+
+  rpc RevokeAllOtherAgentConnections (RevokeAllOtherAgentConnectionsRequest) returns (RevokeAllOtherAgentConnectionsResponse)
+  {
+    option (google.api.http) = {
+      post: "/api/auth/admin/agents/{UserID}/revoke-all"
+      body: "*"
+    };
+  }
+
+  rpc ListOwnAgentConnections (ListOwnAgentConnectionsRequest) returns (ListOwnAgentConnectionsResponse)
+  {
+    option (google.api.http) = {
+      get: "/api/auth/agents"
+    };
+  }
+
+  rpc RevokeOwnAgentConnection (RevokeOwnAgentConnectionRequest) returns (RevokeOwnAgentConnectionResponse)
+  {
+    option (google.api.http) = {
+      post: "/api/auth/agents/{ConnectionID}/revoke"
+      body: "*"
+    };
+  }
+}
+
+message ListOAuthClientsRequest {
+}
+
+message ListOAuthClientsResponse {
+  APIError Error = 1;
+  repeated OAuthClientRecord Clients = 2;
+}
+
+message DeleteOAuthClientRequest {
+  string ClientID = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message DeleteOAuthClientResponse {
+  APIError Error = 1;
+}
+
+message ListOtherAgentConnectionsRequest {
+  string UserID = 1 [(buf.validate.field).string.uuid = true]; // Guid for the user
+}
+
+message ListOtherAgentConnectionsResponse {
+  APIError Error = 1;
+  repeated AgentConnectionRecord Connections = 2;
+}
+
+message RevokeOtherAgentConnectionRequest {
+  string UserID = 1 [(buf.validate.field).string.uuid = true]; // Guid for the user
+  string ConnectionID = 2 [(buf.validate.field).string.uuid = true]; // Guid for the connection
+}
+
+message RevokeOtherAgentConnectionResponse {
+  APIError Error = 1;
+}
+
+message RevokeAllOtherAgentConnectionsRequest {
+  string UserID = 1 [(buf.validate.field).string.uuid = true]; // Guid for the user
+}
+
+message RevokeAllOtherAgentConnectionsResponse {
+  APIError Error = 1;
+}
+
+message ListOwnAgentConnectionsRequest {
+}
+
+message ListOwnAgentConnectionsResponse {
+  APIError Error = 1;
+  repeated AgentConnectionRecord Connections = 2;
+}
+
+message RevokeOwnAgentConnectionRequest {
+  string ConnectionID = 1 [(buf.validate.field).string.uuid = true]; // Guid for the connection
+}
+
+message RevokeOwnAgentConnectionResponse {
+  APIError Error = 1;
+}
