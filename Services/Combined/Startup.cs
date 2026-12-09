@@ -97,6 +97,7 @@ namespace IT.WebServices.Services.Combined
             services.AddJwtAuthentication();
             services.AddAuditLogClasses();
             services.AddAuthenticationClasses();
+            services.AddOAuthClasses();
             services.AddCMSClasses();
             services.AddCommentClasses();
             services.AddSettingsClasses();
@@ -143,6 +144,7 @@ namespace IT.WebServices.Services.Combined
             {
                 endpoints.MapAuditLogGrpcServices();
                 endpoints.MapAuthenticationGrpcServices();
+                endpoints.MapOAuthServices();
                 endpoints.MapCMSGrpcServices();
                 endpoints.MapCommentGrpcServices();
                 endpoints.MapSettingsGrpcServices();

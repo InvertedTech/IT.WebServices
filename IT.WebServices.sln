@@ -57,6 +57,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IT.WebServices.Careers", "C
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IT.WebServices.Mcp", "Mcp\IT.WebServices.Mcp.csproj", "{D7577E3F-7983-4FA6-BCA1-9AC686722C77}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IT.WebServices.Authentication.OAuth", "Authentication\OAuth\IT.WebServices.Authentication.OAuth.csproj", "{0BF6206B-DDC4-4801-8EFB-55E62E9D95D2}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IT.WebServices.Authorization.Payment.Tax", "Authorization\Payment\Tax\IT.WebServices.Authorization.Payment.Tax.csproj", "{3C913A40-1537-1227-58EF-94AC1635EBAB}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Merch", "Merch", "{F40F6AA6-4899-4977-91EB-DEAC35922719}"
@@ -177,6 +179,10 @@ Global
 		{D7577E3F-7983-4FA6-BCA1-9AC686722C77}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D7577E3F-7983-4FA6-BCA1-9AC686722C77}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D7577E3F-7983-4FA6-BCA1-9AC686722C77}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0BF6206B-DDC4-4801-8EFB-55E62E9D95D2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0BF6206B-DDC4-4801-8EFB-55E62E9D95D2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0BF6206B-DDC4-4801-8EFB-55E62E9D95D2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0BF6206B-DDC4-4801-8EFB-55E62E9D95D2}.Release|Any CPU.Build.0 = Release|Any CPU
 		{3C913A40-1537-1227-58EF-94AC1635EBAB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{3C913A40-1537-1227-58EF-94AC1635EBAB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3C913A40-1537-1227-58EF-94AC1635EBAB}.Release|Any CPU.ActiveCfg = Release|Any CPU

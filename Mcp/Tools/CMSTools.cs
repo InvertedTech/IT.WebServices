@@ -24,6 +24,7 @@ namespace IT.WebServices.Mcp.Tools
             _siteSettings = siteSettings;
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         [McpServerTool(Name = "ListCategories")]
         [Description("Lists the site's content categories. Put CategoryId values in CategoryIds when drafting or updating content. A category with a ParentCategoryId is a subcategory of that category.")]
         public Task<string> ListCategoriesAsync()
@@ -38,6 +39,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         [McpServerTool(Name = "ListChannels")]
         [Description("Lists the site's channels. Put ChannelId values in ChannelIds when drafting or updating content. A channel with a ParentChannelId is a sub-channel of that channel.")]
         public Task<string> ListChannelsAsync()
@@ -76,6 +78,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         [McpServerTool(Name = "SearchContent")]
         [Description("Searches content items by a text query. Returns one page of matching records with paging totals.")]
         public Task<string> SearchContent(
@@ -123,6 +126,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT)]
         [McpServerTool(Name = "GetContentByUrl")]
         [Description("Gets a content item by its public URL slug, as a visitor would see it.")]
         public Task<string> GetContentByUrlAsync(

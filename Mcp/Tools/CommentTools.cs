@@ -23,6 +23,7 @@ namespace IT.WebServices.Mcp.Tools
             _settings = settings;
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_MODERATE_COMMENT)]
         [McpServerTool(Name = "GetCommentsForContent")]
         [Description("Retrieves the top-level comments on a content item, one page at a time." + Untrusted)]
         public Task<string> GetCommentsForContentAsync(
@@ -49,6 +50,7 @@ namespace IT.WebServices.Mcp.Tools
             });
         }
 
+        [Authorize(Roles = RoleAbilities.ROLE_CAN_MODERATE_COMMENT)]
         [McpServerTool(Name = "GetCommentsForComment")]
         [Description("Gets the replies to a specific comment." + Untrusted)]
         public Task<string> GetCommentsForCommentAsync(

@@ -1,7 +1,9 @@
-﻿using IT.WebServices.Fragments.Comment;
+﻿using IT.WebServices.Authentication;
+using IT.WebServices.Fragments.Comment;
 using IT.WebServices.Fragments.Content;
 using IT.WebServices.Mcp;
 using IT.WebServices.Mcp.Tools;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -43,7 +45,11 @@ namespace Microsoft.Extensions.DependencyInjection
 
         public static void MapMcpServices(this IEndpointRouteBuilder endpoints)
         {
-            endpoints.MapMcp("/mcp").RequireAuthorization();
+            // Only content and comment staff can use MCP at all; each tool then checks its own role.
+            endpoints.MapMcp("/mcp").RequireAuthorization(new AuthorizeAttribute
+            {
+                Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT + "," + RoleAbilities.ROLE_CAN_MODERATE_COMMENT
+            });
         }
     }
 }
