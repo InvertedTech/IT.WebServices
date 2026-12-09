@@ -200,6 +200,19 @@ namespace IT.WebServices.Authorization.Payment.Combined.Helpers
             if (localSub.Status != processorSub.Status)
             {
                 localSub.Status = processorSub.Status;
+
+                if (localSub.Status == SubscriptionStatus.SubscriptionStopped)
+                {
+                    localSub.CanceledBy = user.Id.ToString();
+                    localSub.CanceledOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(DateTime.UtcNow);
+                }
+
+                if (localSub.Status == SubscriptionStatus.SubscriptionActive)
+                {
+                    localSub.CanceledBy = "";
+                    localSub.CanceledOnUTC = null;
+                };
+
                 changed = true;
             }
 
