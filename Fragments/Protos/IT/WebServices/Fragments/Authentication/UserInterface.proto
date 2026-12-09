@@ -46,6 +46,23 @@ service UserInterface {
     };
   }
 
+  // Delete user's own account.  Requires user to know their current password.
+  rpc DeleteOwnUser (DeleteOwnUserRequest) returns (DeleteOwnUserResponse)
+  {
+    option (google.api.http) = {
+      post: "/api/auth/user/delete"
+      body: "*"
+    };
+  }
+
+    // Delete another user.  Requires current user to be an admin.
+  rpc DeleteOtherUser (DeleteOtherUserRequest) returns (DeleteOtherUserResponse)
+  {
+    option (google.api.http) = {
+      post: "/api/auth/admin/user/{UserID}/delete"
+    };
+  }
+
   // Start the forgot password process by sending an email to the user with a reset link.
   rpc StartForgotPassword (StartForgotPasswordRequest) returns (StartForgotPasswordResponse)
   {
@@ -313,6 +330,23 @@ message ChangeOwnPasswordRequest {
 }
   
 message ChangeOwnPasswordResponse {
+  APIError Error = 1;
+}
+
+message DeleteOtherUserRequest {
+  string UserID = 1;                   // Guid for the user
+}
+  
+message DeleteOtherUserResponse {
+  APIError Error = 1;
+}
+
+message DeleteOwnUserRequest {
+  string Password = 1 [(buf.validate.field).required = true];
+  string MFACode = 2;
+}
+  
+message DeleteOwnUserResponse {
   APIError Error = 1;
 }
 

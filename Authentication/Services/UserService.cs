@@ -674,6 +674,90 @@ namespace IT.WebServices.Authentication.Services
         }
 
         [Authorize(Roles = RoleAbilities.ROLE_IS_MEMBER_MANAGER_OR_HIGHER)]
+        public override async Task<DeleteOtherUserResponse> DeleteOtherUser(DeleteOtherUserRequest request, ServerCallContext context)
+        {
+            return await base.DeleteOtherUser(request, context);
+        }
+
+        [Authorize]
+        public override async Task<DeleteOwnUserResponse> DeleteOwnUser(DeleteOwnUserRequest request, ServerCallContext context)
+        {
+            if (offlineHelper.IsOffline)
+                return new() { Error = GenericErrorExtensions.CreateOfflineError() };
+
+            try
+            {
+                var userToken = ONUserHelper.ParseUser(context.GetHttpContext());
+                if (userToken == null)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonUnauthenticated, "Not logged in") };
+
+                var record = await dataProvider.GetById(userToken.Id);
+                if (record == null)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonUnauthenticated, "Not logged in") };
+
+                var validationIssues = new List<ValidationIssue>();
+
+                if (string.IsNullOrWhiteSpace(request.Password))
+                {
+                    validationIssues.Add(new ValidationIssue
+                    {
+                        Field = "Password",
+                        Message = "Password Is Required",
+                        Code = "Required"
+                    });
+                }
+
+                if (validationIssues.Count > 0)
+                {
+                    var error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonInvalidContent, "Invalid Request Body");
+                    error.Validation.AddRange(validationIssues);
+                    return new() { Error = error, };
+                }
+
+                bool isCorrect = await IsPasswordCorrect(request.Password, record);
+
+                if (!isCorrect)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonInvalidContent, "Check Credentials and try Again") };
+
+                if (!ValidateTotp(record.Server?.TOTPDevices ?? [], request.MFACode))
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonInvalidCode, "MFACode Invalid") };
+
+                if (record.Server == null)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonUnauthenticated, "Not logged in") };
+
+                byte[] salt = RandomNumberGenerator.GetBytes(16);
+                byte[] badHash = RandomNumberGenerator.GetBytes(16);
+                record.Server.PasswordSalt = ByteString.CopyFrom(salt);
+                record.Server.PasswordHash = ByteString.CopyFrom(badHash);
+                record.Server.OldPassword = "";
+                record.Server.OldPasswordAlgorithm = "";
+
+                record.Normal.Private.Roles.Clear();
+                record.Normal.Private.Data.FirstName = "";
+                record.Normal.Private.Data.LastName = "";
+                record.Normal.Private.Data.Email = "";
+                record.Normal.Private.Data.PostalCode = "";
+                record.Normal.Private.Data.OldUserID = "";
+
+                record.Normal.Public.Data.Bio = "";
+                record.Normal.Public.Data.DisplayName = "Deleted User";
+                record.Normal.Public.Data.UserName = record.Normal.Public.UserID;
+
+                record.Normal.Public.ModifiedOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(DateTime.UtcNow);
+                record.Normal.Private.ModifiedBy = userToken.Id.ToString();
+
+                await dataProvider.Save(record);
+
+                return new() { Error = GenericErrorExtensions.CreateNoError() };
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Error in DeleteOwnUser");
+                return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonUnknown, "Error While Disabling Own TOTP Device") };
+            }
+        }
+
+        [Authorize(Roles = RoleAbilities.ROLE_IS_MEMBER_MANAGER_OR_HIGHER)]
         public override async Task<DisableEnableOtherUserResponse> DisableOtherUser(DisableEnableOtherUserRequest request, ServerCallContext context)
         {
             if (offlineHelper.IsOffline)
