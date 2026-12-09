@@ -1,8 +1,10 @@
 ﻿using IT.WebServices.Authentication;
 using IT.WebServices.Fragments.Comment;
 using IT.WebServices.Fragments.Content;
+using IT.WebServices.Helpers;
 using IT.WebServices.Mcp;
 using IT.WebServices.Mcp.Tools;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -16,6 +18,8 @@ namespace Microsoft.Extensions.DependencyInjection
     {
         public static IServiceCollection AddMcpClasses(this IServiceCollection services)
         {
+            services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, McpMetadata.AddChallenge);
+
             services.AddSingleton(new McpRateLimiter(TimeProvider.System));
             services.AddScoped<McpSettings>();
 
@@ -46,6 +50,9 @@ namespace Microsoft.Extensions.DependencyInjection
         public static void MapMcpServices(this IEndpointRouteBuilder endpoints)
         {
             // Only content and comment staff can use MCP at all; each tool then checks its own role.
+            endpoints.MapGet(McpMetadata.ProtectedResourcePath, McpMetadata.ProtectedResource).AllowAnonymous().RequireCors(PublicCors.PolicyName);
+            endpoints.MapGet(McpMetadata.ProtectedResourcePath + "/mcp", McpMetadata.ProtectedResource).AllowAnonymous().RequireCors(PublicCors.PolicyName);
+
             endpoints.MapMcp("/mcp").RequireAuthorization(new AuthorizeAttribute
             {
                 Roles = RoleAbilities.ROLE_CAN_CREATE_CONTENT + "," + RoleAbilities.ROLE_CAN_MODERATE_COMMENT

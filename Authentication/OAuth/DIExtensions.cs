@@ -1,6 +1,10 @@
 ﻿using IT.WebServices.Authentication.OAuth.Data;
+using IT.WebServices.Authentication.OAuth.Endpoints;
+using IT.WebServices.Authentication.OAuth.Helpers;
 using IT.WebServices.Authentication.OAuth.Services;
+using IT.WebServices.Helpers;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 
 namespace Microsoft.Extensions.DependencyInjection
@@ -13,12 +17,23 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddSingleton<IOAuthCodeDataProvider, SqlOAuthCodeDataProvider>();
             services.AddSingleton<IOAuthRefreshTokenDataProvider, SqlOAuthRefreshTokenDataProvider>();
 
+            services.AddSingleton<RedirectUriPolicy>();
+            services.AddSingleton<OAuthClientResolver>();
+            services.AddSingleton<OAuthRateLimiter>();
+            services.AddSingleton<AgentUserPolicy>();
+            services.AddSingleton<PendingAuthorizationStore>();
+
+            services.AddCors(PublicCors.Configure);
+
             return services;
         }
 
         public static void MapOAuthServices(this IEndpointRouteBuilder endpoints)
         {
             endpoints.MapGrpcService<OAuthService>();
+            endpoints.MapGet(AuthorizationServerMetadata.Path, AuthorizationServerMetadata.Get).AllowAnonymous().RequireCors(PublicCors.PolicyName);
+            endpoints.MapPost(RegisterEndpoint.Path, RegisterEndpoint.Post).AllowAnonymous().RequireCors(PublicCors.PolicyName);
+            endpoints.MapPost(TokenEndpoint.Path, TokenEndpoint.Post).AllowAnonymous().RequireCors(PublicCors.PolicyName);
         }
     }
 }

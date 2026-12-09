@@ -1,0 +1,8 @@
+@model IT.WebServices.Authentication.OAuth.Models.AuthorizeViewModel
+@{
+    Layout = "_OAuthLayout";
+    ViewData["Title"] = "Can't connect";
+}
+<h1>Can't connect</h1>
+<div class="error" role="alert">@Model.Error</div>
+<p>You can close this window.</p>

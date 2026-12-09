@@ -135,6 +135,7 @@ namespace IT.WebServices.Services.Combined
                 Program.IsDevelopment = true;
 
             app.UseRouting();
+            app.UseCors();
 
             app.UseMcpGate();
             app.UseJwtApiAuthentication();

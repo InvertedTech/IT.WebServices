@@ -1,0 +1,31 @@
+@model IT.WebServices.Authentication.OAuth.Models.AuthorizeViewModel
+@{
+    Layout = "_OAuthLayout";
+    ViewData["Title"] = "Sign in";
+}
+<h1>Sign in</h1>
+<p><strong>@Model.ClientName</strong> wants to connect to your account.</p>
+
+@if (!string.IsNullOrEmpty(Model.Error))
+{
+    <div class="error" role="alert">@Model.Error</div>
+}
+
+<form method="post" action="/oauth/authorize/signin" autocomplete="on">
+    @Html.AntiForgeryToken()
+    <label for="username">Username or email</label>
+    <input id="username" name="username" type="text" autocomplete="username" required value="@Model.UserName" autofocus="@(Model.ShowMfa ? null : "autofocus")" />
+
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required />
+
+    @if (Model.ShowMfa)
+    {
+        <label for="mfaCode">Authenticator code</label>
+        <input id="mfaCode" name="mfaCode" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="8" required autofocus />
+    }
+
+    <div class="actions">
+        <button class="primary" type="submit">Continue</button>
+    </div>
+</form>
