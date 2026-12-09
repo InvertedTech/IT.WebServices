@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Authorization;
 using Microsoft.Identity.Web;
 using Microsoft.Identity.Web.UI;
+using System.Security.Claims;
 
 namespace IT.WebServices.Authentication.Services.Microsoft
 {
@@ -23,7 +24,26 @@ namespace IT.WebServices.Authentication.Services.Microsoft
 
             // Add services to the container.
             builder.Services.AddAuthentication(OpenIdConnectDefaults.AuthenticationScheme)
-                .AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("AzureAd"));
+                .AddMicrosoftIdentityWebApp(options =>
+                {
+                    builder.Configuration.Bind("AzureAd", options);
+                    options.SaveTokens = false;
+
+                    // Only the object id is needed to look up the user, so keep the auth cookie small
+                    // to avoid oversized response headers on /signin-oidc (proxy 502s).
+                    options.Events.OnTokenValidated = context =>
+                    {
+                        var identity = context.Principal?.Identity as ClaimsIdentity;
+                        if (identity is null)
+                            return Task.CompletedTask;
+
+                        var kept = identity.Claims.Where(c => c.Type == ClaimConstants.ObjectId);
+                        var trimmed = new ClaimsIdentity(kept, identity.AuthenticationType, identity.NameClaimType, identity.RoleClaimType);
+                        context.Principal = new ClaimsPrincipal(trimmed);
+
+                        return Task.CompletedTask;
+                    };
+                });
 
             builder.Services.AddControllersWithViews(options =>
             {
