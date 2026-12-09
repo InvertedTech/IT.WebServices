@@ -173,7 +173,7 @@ namespace IT.WebServices.Mcp.Tools
         [Description("Replaces the public and private data of an existing content item. Send the full record as returned by GetContent, with your changes applied. Fails with a conflict if the item changed since you read it.")]
         public Task<string> UpdateContentAsync(
             [Description("The full modify request: ContentID, Public and Private.")] ModifyContentRequest req,
-            [Description("The ModifiedOnUTC value of the record as you last read it, as an ISO 8601 timestamp. Used to detect changes made by someone else.")]
+            [Description("The record's modifiedOnUTC value as you last read it from GetContent, as an ISO 8601 timestamp. If the record has no modifiedOnUTC because it was never edited, send its createdOnUTC instead. Used to detect changes made by someone else.")]
             string expectedModifiedOnUtc,
             CancellationToken cancellationToken = default)
         {
@@ -190,8 +190,10 @@ namespace IT.WebServices.Mcp.Tools
 
                 var record = current.Record.OrNotFound("Content");
 
+                var lastChanged = record.Public.ModifiedOnUTC ?? record.Public.CreatedOnUTC;
+
                 if (!System.DateTimeOffset.TryParse(expectedModifiedOnUtc, out var expected)
-                    || record.Public.ModifiedOnUTC?.ToDateTimeOffset() != expected.ToUniversalTime())
+                    || lastChanged?.ToDateTimeOffset() != expected.ToUniversalTime())
                     throw new McpToolError("conflict", "The content changed since you read it. Read it again and retry.", Retryable: true).ToException();
 
                 if (record.Public.PublishOnUTC != null)
