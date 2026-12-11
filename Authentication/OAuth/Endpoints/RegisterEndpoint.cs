@@ -16,7 +16,7 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
 
         private static readonly string[] SupportedGrantTypes = { "authorization_code", "refresh_token" };
 
-        public static async Task<IResult> Post(HttpRequest request, RedirectUriPolicy policy, IOAuthClientDataProvider clientProvider, OAuthRateLimiter rateLimiter)
+        public static async Task<IResult> Post(HttpRequest request, RedirectUriPolicy policy, IOAuthClientDataProvider clientProvider, OAuthRateLimiter rateLimiter, OAuthAudit audit)
         {
             if (!await policy.IsMcpEnabled())
                 return Error("temporarily_unavailable", "MCP is turned off.", StatusCodes.Status503ServiceUnavailable);
@@ -70,6 +70,8 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
 
             if (await clientProvider.GetById(client.ClientID) == null)
                 return Error("server_error", "The client could not be saved.", StatusCodes.Status500InternalServerError);
+
+            await audit.ClientRegistered(client.ClientID, client.ClientName, "dynamic_registration", client.RedirectUris, ip);
 
             return Results.Json(new Dictionary<string, object>
             {

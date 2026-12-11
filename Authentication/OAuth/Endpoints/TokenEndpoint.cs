@@ -33,6 +33,7 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
             AgentUserPolicy userPolicy,
             TokenHelper tokenHelper,
             OAuthRateLimiter rateLimiter,
+            OAuthAudit audit,
             IOptions<AppSettings> settings,
             ILoggerFactory loggerFactory)
         {
@@ -65,8 +66,8 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
 
             return grantType switch
             {
-                "authorization_code" => await ExchangeCode(form, clientId, codeProvider, refreshTokenProvider, clientProvider, userPolicy, tokenHelper, logger),
-                "refresh_token" => await Refresh(form, clientId, refreshTokenProvider, clientProvider, userPolicy, tokenHelper, logger),
+                "authorization_code" => await ExchangeCode(form, clientId, codeProvider, refreshTokenProvider, clientProvider, userPolicy, tokenHelper, audit, logger),
+                "refresh_token" => await Refresh(form, clientId, refreshTokenProvider, clientProvider, userPolicy, tokenHelper, audit, logger),
                 _ => Error("unsupported_grant_type", "Only authorization_code and refresh_token are supported."),
             };
         }
@@ -79,6 +80,7 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
             IOAuthClientDataProvider clientProvider,
             AgentUserPolicy userPolicy,
             TokenHelper tokenHelper,
+            OAuthAudit audit,
             ILogger logger)
         {
             var code = form["code"].ToString();
@@ -125,6 +127,7 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
             });
 
             await clientProvider.MarkUsed(stored.ClientID);
+            await audit.TokenIssued(user, stored.ClientID, connectionId, "authorization_code");
 
             logger.LogInformation("OAuth access token issued to client {ClientId} for user {UserId}", stored.ClientID, stored.UserID);
 
@@ -138,6 +141,7 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
             IOAuthClientDataProvider clientProvider,
             AgentUserPolicy userPolicy,
             TokenHelper tokenHelper,
+            OAuthAudit audit,
             ILogger logger)
         {
             var refreshToken = form["refresh_token"].ToString();
@@ -173,6 +177,7 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
             });
 
             await clientProvider.MarkUsed(stored.ClientID);
+            await audit.TokenIssued(user, stored.ClientID, stored.ConnectionID, "refresh_token");
 
             logger.LogInformation("OAuth access token refreshed for client {ClientId} and user {UserId}", stored.ClientID, stored.UserID);
 

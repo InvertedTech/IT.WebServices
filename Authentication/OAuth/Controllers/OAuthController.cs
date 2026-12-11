@@ -35,10 +35,11 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
         private readonly AgentUserPolicy userPolicy;
         private readonly CredentialHelper credentialHelper;
         private readonly OAuthRateLimiter rateLimiter;
+        private readonly OAuthAudit audit;
         private readonly AppSettings settings;
         private readonly ILogger<OAuthController> logger;
 
-        public OAuthController(OAuthClientResolver clientResolver, RedirectUriPolicy redirectPolicy, PendingAuthorizationStore pendingStore, IOAuthCodeDataProvider codeProvider, AgentUserPolicy userPolicy, CredentialHelper credentialHelper, OAuthRateLimiter rateLimiter, IOptions<AppSettings> settings, ILogger<OAuthController> logger)
+        public OAuthController(OAuthClientResolver clientResolver, RedirectUriPolicy redirectPolicy, PendingAuthorizationStore pendingStore, IOAuthCodeDataProvider codeProvider, AgentUserPolicy userPolicy, CredentialHelper credentialHelper, OAuthRateLimiter rateLimiter, OAuthAudit audit, IOptions<AppSettings> settings, ILogger<OAuthController> logger)
         {
             this.clientResolver = clientResolver;
             this.redirectPolicy = redirectPolicy;
@@ -47,6 +48,7 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
             this.userPolicy = userPolicy;
             this.credentialHelper = credentialHelper;
             this.rateLimiter = rateLimiter;
+            this.audit = audit;
             this.settings = settings.Value;
             this.logger = logger;
         }
@@ -100,6 +102,7 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
                 {
                     pending.UserId = user.Normal.Public.UserID;
                     pendingStore.Save(HttpContext, pending);
+                    await audit.SignedIn(user, pending.ClientId, pending.ClientName, "existing_session", ClientIp());
                     return ConsentPage(pending, user);
                 }
             }
@@ -123,6 +126,7 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
                 || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(nonce), Encoding.UTF8.GetBytes(pending.Nonce)))
             {
                 logger.LogWarning("OAuth Microsoft sign-in returned an invalid ticket for client {ClientId}", pending.ClientId);
+                await audit.SignInFailed(string.Empty, pending.ClientId, pending.ClientName, "invalid_ticket", ClientIp());
                 return ErrorPage("Sign-in didn't complete. Start again from the app.");
             }
 
@@ -131,12 +135,14 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
             var user = await userPolicy.GetAllowedUser(userId);
             if (user == null)
             {
+                await audit.SignInFailed(userId.ToString(), pending.ClientId, pending.ClientName, "not_allowed", ClientIp());
                 pendingStore.Clear(HttpContext);
                 return RedirectWithError(pending.RedirectUri, "access_denied", "This account can't connect AI agents.", pending.State);
             }
 
             pending.UserId = user.Normal.Public.UserID;
             pendingStore.Save(HttpContext, pending);
+            await audit.SignedIn(user, pending.ClientId, pending.ClientName, "azure", ClientIp());
 
             return ConsentPage(pending, user);
         }
@@ -164,7 +170,10 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
 
             var user = await credentialHelper.FindUser(login);
             if (user == null || !await credentialHelper.IsPasswordCorrect(password, user))
+            {
+                await audit.SignInFailed(login, pending.ClientId, pending.ClientName, "bad_password", ip);
                 return SignInPage(pending, login, "Check your username and password and try again.");
+            }
 
             if (CredentialHelper.HasTotp(user))
             {
@@ -172,17 +181,22 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
                     return SignInPage(pending, login, null, showMfa: true);
 
                 if (!credentialHelper.ValidateTotp(user.Server.TOTPDevices, mfaCode))
+                {
+                    await audit.SignInFailed(login, pending.ClientId, pending.ClientName, "bad_totp", ip);
                     return SignInPage(pending, login, "That code didn't work. Try the current code from your authenticator app.", showMfa: true);
+                }
             }
 
             if (!AgentUserPolicy.IsAllowed(user))
             {
+                await audit.SignInFailed(login, pending.ClientId, pending.ClientName, "not_allowed", ip);
                 pendingStore.Clear(HttpContext);
                 return RedirectWithError(pending.RedirectUri, "access_denied", "This account can't connect AI agents.", pending.State);
             }
 
             pending.UserId = user.Normal.Public.UserID;
             pendingStore.Save(HttpContext, pending);
+            await audit.SignedIn(user, pending.ClientId, pending.ClientName, "form", ip);
 
             return ConsentPage(pending, user);
         }
@@ -227,6 +241,11 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
                 query["state"] = pending.State;
 
             return Redirect(QueryHelpers.AddQueryString(pending.RedirectUri, query));
+        }
+
+        private string ClientIp()
+        {
+            return HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
         }
 
         private bool IsAzureMode()

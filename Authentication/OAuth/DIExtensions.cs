@@ -24,6 +24,7 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddSingleton<AgentUserPolicy>();
             services.AddSingleton<PendingAuthorizationStore>();
             services.AddSingleton<AgentConnectionValidator>();
+            services.AddSingleton<OAuthAudit>();
             services.AddSingleton<IAgentConnectionValidator>(sp => sp.GetRequiredService<AgentConnectionValidator>());
 
             services.AddCors(PublicCors.Configure);

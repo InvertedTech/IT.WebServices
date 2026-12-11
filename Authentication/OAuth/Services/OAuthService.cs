@@ -25,8 +25,9 @@ namespace IT.WebServices.Authentication.OAuth.Services
         private readonly IOAuthRefreshTokenDataProvider refreshTokenProvider;
         private readonly IUserDataProvider userProvider;
         private readonly AgentConnectionValidator connectionValidator;
+        private readonly OAuthAudit audit;
 
-        public OAuthService(OfflineHelper offlineHelper, ILogger<OAuthService> logger, IOAuthClientDataProvider clientProvider, IOAuthRefreshTokenDataProvider refreshTokenProvider, IUserDataProvider userProvider, AgentConnectionValidator connectionValidator)
+        public OAuthService(OfflineHelper offlineHelper, ILogger<OAuthService> logger, IOAuthClientDataProvider clientProvider, IOAuthRefreshTokenDataProvider refreshTokenProvider, IUserDataProvider userProvider, AgentConnectionValidator connectionValidator, OAuthAudit audit)
         {
             this.offlineHelper = offlineHelper;
             this.logger = logger;
@@ -34,6 +35,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
             this.refreshTokenProvider = refreshTokenProvider;
             this.userProvider = userProvider;
             this.connectionValidator = connectionValidator;
+            this.audit = audit;
         }
 
         [Authorize(Roles = RoleAbilities.ROLE_IS_ADMIN_OR_OWNER)]
@@ -54,6 +56,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
                 await refreshTokenProvider.DeleteAllForClient(client.ClientID);
                 await clientProvider.Delete(client.ClientID);
                 connectionValidator.Forget();
+                await audit.ClientDeleted(ONUserHelper.ParseUser(context.GetHttpContext()), client.ClientID, client.ClientName);
 
                 return new() { Error = GenericErrorExtensions.CreateNoError() };
             }
@@ -153,6 +156,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
 
                 await refreshTokenProvider.DeleteAllForUser(userId);
                 connectionValidator.Forget();
+                await audit.ConnectionRevoked(ONUserHelper.ParseUser(context.GetHttpContext()), userId, null);
 
                 return new() { Error = GenericErrorExtensions.CreateNoError() };
             }
@@ -184,6 +188,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
 
                 await refreshTokenProvider.DeleteConnection(userId, connectionId);
                 connectionValidator.Forget();
+                await audit.ConnectionRevoked(ONUserHelper.ParseUser(context.GetHttpContext()), userId, connectionId);
 
                 return new() { Error = GenericErrorExtensions.CreateNoError() };
             }
@@ -214,6 +219,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
 
                 await refreshTokenProvider.DeleteConnection(userToken.Id, connectionId);
                 connectionValidator.Forget();
+                await audit.ConnectionRevoked(userToken, userToken.Id, connectionId);
 
                 return new() { Error = GenericErrorExtensions.CreateNoError() };
             }

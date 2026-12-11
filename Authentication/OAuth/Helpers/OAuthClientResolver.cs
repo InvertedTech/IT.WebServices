@@ -17,12 +17,14 @@ namespace IT.WebServices.Authentication.OAuth.Helpers
 
         private readonly IOAuthClientDataProvider clientProvider;
         private readonly ILogger<OAuthClientResolver> logger;
+        private readonly OAuthAudit audit;
         private readonly ConcurrentDictionary<string, (StoredOAuthClient Client, DateTime ExpiresOnUTC)> cache = new();
 
-        public OAuthClientResolver(IOAuthClientDataProvider clientProvider, ILogger<OAuthClientResolver> logger)
+        public OAuthClientResolver(IOAuthClientDataProvider clientProvider, ILogger<OAuthClientResolver> logger, OAuthAudit audit)
         {
             this.clientProvider = clientProvider;
             this.logger = logger;
+            this.audit = audit;
         }
 
         public static bool IsMetadataDocumentUrl(string clientId)
@@ -54,8 +56,13 @@ namespace IT.WebServices.Authentication.OAuth.Helpers
             if (client == null)
                 return null;
 
+            var isNew = await clientProvider.GetById(clientId) == null;
+
             await clientProvider.Save(client);
             cache[clientId] = (client, DateTime.UtcNow.Add(CacheLifetime));
+
+            if (isNew)
+                await audit.ClientRegistered(client.ClientID, client.ClientName, "metadata_document", client.RedirectUris, string.Empty);
 
             return client;
         }
