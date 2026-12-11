@@ -139,6 +139,24 @@ namespace IT.WebServices.Clients.Settings
             return res.Error;
         }
 
+        public async Task<Fragments.APIError> ModifyMCPOwnerSettings(ModifyMCPOwnerDataRequest req)
+        {
+            var res = await client.ModifyMCPOwnerDataAsync(req, userHelper.GetGrpcCallOptions());
+
+            InvalidateCache();
+
+            return res.Error;
+        }
+
+        public async Task<Fragments.APIError> ModifyMCPPrivateSettings(ModifyMCPPrivateDataRequest req)
+        {
+            var res = await client.ModifyMCPPrivateDataAsync(req, userHelper.GetGrpcCallOptions());
+
+            InvalidateCache();
+
+            return res.Error;
+        }
+
         public async Task<Fragments.APIError> ModifyNotificationOwnerSettings(ModifyNotificationOwnerDataRequest req)
         {
             var res = await client.ModifyNotificationOwnerDataAsync(req, userHelper.GetGrpcCallOptions());
@@ -222,7 +240,7 @@ namespace IT.WebServices.Clients.Settings
 
         private async Task<SettingsPrivateData> FetchPrivateData()
         {
-            var res = await client.GetOwnerDataAsync(new(), userHelper.GetGrpcCallOptions());
+            var res = await client.GetAdminDataAsync(new(), userHelper.GetGrpcCallOptions());
 
             return res.Private;
         }

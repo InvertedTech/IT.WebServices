@@ -11,6 +11,8 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="Protos\IT\WebServices\Fragments\AuditLog\AuditLogInterface.proto" />
+    <None Remove="Protos\IT\WebServices\Fragments\Authentication\OAuth\OAuthRecord.proto" />
+    <None Remove="Protos\IT\WebServices\Fragments\Authentication\OAuth\OAuthService.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Authentication\ServiceInterface.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Authentication\UserInterface.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Authorization\Events\AdminEventInterface.proto" />
@@ -95,6 +97,8 @@
   <ItemGroup>
     <Protobuf Include="Protos\IT\WebServices\Fragments\AuditLog\AuditLogEntry.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\AuditLog\AuditLogInterface.proto" />
+    <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\OAuth\OAuthRecord.proto" />
+    <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\OAuth\OAuthService.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\ServiceInterface.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Authorization\Events\AdminEventInterface.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Authorization\Events\EventInterface.proto" />

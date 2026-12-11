@@ -97,6 +97,7 @@ namespace IT.WebServices.Services.Combined
             services.AddJwtAuthentication();
             services.AddAuditLogClasses();
             services.AddAuthenticationClasses();
+            services.AddOAuthClasses();
             services.AddCMSClasses();
             services.AddCommentClasses();
             services.AddSettingsClasses();
@@ -107,6 +108,7 @@ namespace IT.WebServices.Services.Combined
             services.AddCareersClasses();
             services.AddNotificationClasses();
             services.AddMerchClasses();
+            services.AddMcpClasses();
 
             CryptoProviderFactory.DefaultCacheSignatureProviders = false;
 
@@ -133,7 +135,9 @@ namespace IT.WebServices.Services.Combined
                 Program.IsDevelopment = true;
 
             app.UseRouting();
+            app.UseCors();
 
+            app.UseMcpGate();
             app.UseJwtApiAuthentication();
             app.LoadStatsSubscriptions();
 
@@ -141,6 +145,7 @@ namespace IT.WebServices.Services.Combined
             {
                 endpoints.MapAuditLogGrpcServices();
                 endpoints.MapAuthenticationGrpcServices();
+                endpoints.MapOAuthServices();
                 endpoints.MapCMSGrpcServices();
                 endpoints.MapCommentGrpcServices();
                 endpoints.MapSettingsGrpcServices();
@@ -152,6 +157,7 @@ namespace IT.WebServices.Services.Combined
                 endpoints.MapCareersGrpcServices();
                 endpoints.MapNotificationGrpcServices();
                 endpoints.MapMerchGrpcServices();
+                endpoints.MapMcpServices();
                 //endpoints.MapGrpcReflectionService();
 
                 endpoints.MapControllerRoute(

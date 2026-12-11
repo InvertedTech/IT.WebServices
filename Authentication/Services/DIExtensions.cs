@@ -30,6 +30,7 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddSingleton<TokenHelper>();
             services.AddSingleton<SignedQRHelper>();
             services.AddSingleton<ResetTokenHelper>();
+            services.AddSingleton<CredentialHelper>();
 
             services.AddSingleton<ClientGrpcHelper>();
             services.AddGrpcClient<NotificationInterface.NotificationInterfaceClient>();

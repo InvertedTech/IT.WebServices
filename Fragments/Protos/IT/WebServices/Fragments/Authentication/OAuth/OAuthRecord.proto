@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package IT.WebServices.Fragments.Authentication.OAuth;
+
+import "google/protobuf/timestamp.proto";
+
+message OAuthClientRecord {
+  string ClientID = 1;
+  string ClientName = 2;
+  repeated string RedirectUris = 3;
+  google.protobuf.Timestamp CreatedOnUTC = 4;
+  google.protobuf.Timestamp LastUsedOnUTC = 5;
+}
+
+message AgentConnectionRecord {
+  string ConnectionID = 1;
+  string ClientID = 2;
+  string ClientName = 3;
+  google.protobuf.Timestamp ConnectedOnUTC = 4;
+  google.protobuf.Timestamp LastUsedOnUTC = 5;
+}

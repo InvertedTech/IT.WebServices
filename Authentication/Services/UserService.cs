@@ -45,8 +45,9 @@ namespace IT.WebServices.Authentication.Services
         private readonly INotificationServiceInternal notificationService;
         private readonly IResetTokenDataProvider resetTokenDataProvider;
         private readonly ResetTokenHelper resetTokenHelper;
+        private readonly CredentialHelper credentialHelper;
 
-        public UserService(OfflineHelper offlineHelper, ILogger<UserService> logger, IProfilePicDataProvider picProvider, IUserDataProvider dataProvider, ClaimsClient claimsClient, ISettingsService settingsService, TokenHelper tokenHelper, UserServiceInternal userServiceInternal, IAuditLogService auditLogHelper, INotificationServiceInternal notificationService, IResetTokenDataProvider resetTokenDataProvider, ResetTokenHelper resetTokenHelper)
+        public UserService(OfflineHelper offlineHelper, ILogger<UserService> logger, IProfilePicDataProvider picProvider, IUserDataProvider dataProvider, ClaimsClient claimsClient, ISettingsService settingsService, TokenHelper tokenHelper, UserServiceInternal userServiceInternal, IAuditLogService auditLogHelper, INotificationServiceInternal notificationService, IResetTokenDataProvider resetTokenDataProvider, ResetTokenHelper resetTokenHelper, CredentialHelper credentialHelper)
         {
             this.offlineHelper = offlineHelper;
             this.logger = logger;
@@ -60,6 +61,7 @@ namespace IT.WebServices.Authentication.Services
             this.notificationService = notificationService;
             this.resetTokenDataProvider = resetTokenDataProvider;
             this.resetTokenHelper = resetTokenHelper;
+            this.credentialHelper = credentialHelper;
 
             //if (Program.IsDevelopment)
             //{
@@ -1574,7 +1576,7 @@ namespace IT.WebServices.Authentication.Services
                 await dataProvider.Save(record);
                 var otherClaims = await claimsClient.GetOtherClaims(userToken.Id);
 
-                return new() { BearerToken = tokenHelper.GenerateToken(record.Normal, otherClaims), Error = GenericErrorExtensions.CreateNoError() };
+                return new() { BearerToken = tokenHelper.GenerateToken(record.Normal, otherClaims, AgentTokenClaims.Carry(userToken)), Error = GenericErrorExtensions.CreateNoError() };
             }
             catch
             {
@@ -1599,7 +1601,7 @@ namespace IT.WebServices.Authentication.Services
 
                 var otherClaims = await claimsClient.GetOtherClaims(userToken.Id);
 
-                return new() { BearerToken = tokenHelper.GenerateToken(record.Normal, otherClaims) };
+                return new() { BearerToken = tokenHelper.GenerateToken(record.Normal, otherClaims, AgentTokenClaims.Carry(userToken)) };
             }
             catch
             {
@@ -1799,33 +1801,9 @@ namespace IT.WebServices.Authentication.Services
             return new(roles.ToArray());
         }
 
-        private async Task<bool> IsPasswordCorrect(string password, UserRecord user)
+        private Task<bool> IsPasswordCorrect(string password, UserRecord user)
         {
-            var hash = ComputeSaltedHash(password, user.Server.PasswordSalt.Span);
-            if (CryptographicOperations.FixedTimeEquals(user.Server.PasswordHash.Span, hash))
-                return true;
-
-            if (string.IsNullOrEmpty(user.Server.OldPasswordAlgorithm) || string.IsNullOrEmpty(user.Server.OldPassword))
-                return false;
-
-            if (user.Server.OldPasswordAlgorithm == "Wordpress")
-            {
-                if (!Crypter.CheckPassword(password, user.Server.OldPassword))
-                    return false;
-
-                byte[] salt = RandomNumberGenerator.GetBytes(16);
-                user.Server.PasswordSalt = ByteString.CopyFrom(salt);
-                user.Server.PasswordHash = ByteString.CopyFrom(ComputeSaltedHash(password, salt));
-
-                user.Normal.Public.ModifiedOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(DateTime.UtcNow);
-                user.Normal.Private.ModifiedBy = user.Normal.Public.UserID;
-
-                await dataProvider.Save(user);
-
-                return true;
-            }
-
-            return false;
+            return credentialHelper.IsPasswordCorrect(password, user);
         }
 
         private bool IsValid(UserNormalRecord user)
@@ -1872,40 +1850,22 @@ namespace IT.WebServices.Authentication.Services
 
         private byte[] ComputeSaltedHash(string plainText, ReadOnlySpan<byte> salt)
         {
-            return ComputeSaltedHash(Encoding.UTF8.GetBytes(plainText), salt);
+            return CredentialHelper.ComputeSaltedHash(plainText, salt);
         }
 
         private byte[] ComputeSaltedHash(ReadOnlySpan<byte> plainText, ReadOnlySpan<byte> salt)
         {
-            byte[] plainTextWithSaltBytes = new byte[plainText.Length + salt.Length];
-
-            plainText.CopyTo(plainTextWithSaltBytes.AsSpan());
-            salt.CopyTo(plainTextWithSaltBytes.AsSpan(plainText.Length));
-
-            return hasher.ComputeHash(plainTextWithSaltBytes);
+            return CredentialHelper.ComputeSaltedHash(plainText, salt);
         }
 
         private bool ValidateTotp(IEnumerable<TOTPDevice> devices, string code)
         {
-            var validDevices = devices.Where(d => d.IsValid).ToArray();
-
-            // If there are no TOTP Devices then don't require one
-            if (!validDevices.Any())
-                return true;
-
-            code = code?.Trim() ?? "";
-
-            foreach (var device in validDevices)
-                if (IsValidTotp(device, code))
-                    return true;
-
-            return false;
+            return credentialHelper.ValidateTotp(devices, code);
         }
 
         private bool IsValidTotp(TOTPDevice device, string code)
         {
-            TwoFactorAuthenticator tfa = new TwoFactorAuthenticator();
-            return tfa.ValidateTwoFactorPIN(device.Key.ToByteArray(), code);
+            return credentialHelper.IsValidTotp(device, code);
         }
 
         private async Task EnsureDevOwnerLogin()

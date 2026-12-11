@@ -36,6 +36,12 @@ enum ActionType {
 	ActionTicketReserved = 63;
 	ActionTicketCanceled = 64;
 	ActionTicketUsed = 65;
+	ActionAgentSignedIn = 70;
+	ActionAgentSignInFailed = 71;
+	ActionAgentTokenIssued = 72;
+	ActionAgentClientRegistered = 73;
+	ActionAgentClientDeleted = 74;
+	ActionAgentConnectionRevoked = 75;
 }
 
 enum TargetType {
@@ -50,12 +56,15 @@ enum TargetType {
 	TargetPayment = 8;
 	TargetEvent = 9;
 	TargetTicket = 10;
+	TargetAgentClient = 11;
+	TargetAgentConnection = 12;
 }
 
 message AuditActor {
 	string UserID = 1;
 	string UserName = 2;
 	string DisplayName = 3;
+	string AgentClientID = 4;
 }
 
 message AuditTarget {

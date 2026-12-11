@@ -5,6 +5,7 @@ using IT.WebServices.Clients.Notifications;
 using IT.WebServices.Clients.Payment;
 using IT.WebServices.Clients.Settings;
 using IT.WebServices.Fragments.Authentication;
+using IT.WebServices.Fragments.Authentication.OAuth;
 using IT.WebServices.Fragments.Authorization.Payment;
 using IT.WebServices.Fragments.Authorization.Payment.Fortis;
 using IT.WebServices.Fragments.Authorization.Payment.Manual;
@@ -62,10 +63,12 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddGrpcClient<StatsViewInterface.StatsViewInterfaceClient>();
             services.AddGrpcClient<StripeInterface.StripeInterfaceClient>();
             services.AddGrpcClient<UserInterface.UserInterfaceClient>();
+            services.AddGrpcClient<OAuthInterface.OAuthInterfaceClient>();
 
             services.AddScoped<PaymentClient>();
             services.AddScoped<AssetClient>();
             services.AddScoped<ContentClient>();
+            services.AddScoped<CommentClient>();
             services.AddScoped<MerchClient>();
             services.AddScoped<NotificationClient>();
             services.AddScoped<AdminUserClient>();

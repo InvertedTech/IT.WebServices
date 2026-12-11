@@ -1,0 +1,20 @@
+@model IT.WebServices.Authentication.OAuth.Models.AuthorizeViewModel
+@{
+    Layout = "_OAuthLayout";
+    ViewData["Title"] = "Allow access";
+}
+<h1>Allow @Model.ClientName?</h1>
+<p>Signed in as <strong>@Model.UserDisplayName</strong> (@Model.UserName).</p>
+<p><strong>@Model.ClientName</strong> will be able to act as you through this site's MCP tools, limited to what your account is allowed to do.</p>
+<ul>
+    <li>It returns to <strong>@Model.RedirectHost</strong>.</li>
+    <li>An administrator can revoke it at any time.</li>
+</ul>
+
+<form method="post" action="/oauth/authorize/consent">
+    @Html.AntiForgeryToken()
+    <div class="actions">
+        <button type="submit" name="decision" value="deny">Deny</button>
+        <button class="primary" type="submit" name="decision" value="approve">Allow</button>
+    </div>
+</form>

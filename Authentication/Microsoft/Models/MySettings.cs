@@ -6,6 +6,7 @@
 
         public string GoodRedirect { get; set; } = "";
         public CookieOrGetEnum CookieOrGet { get; set; } = CookieOrGetEnum.Cookie;
+        public List<string> AllowedReturnUrls { get; set; } = new();
 
         public enum CookieOrGetEnum
         {

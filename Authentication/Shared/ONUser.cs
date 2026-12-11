@@ -106,7 +106,8 @@ namespace IT.WebServices.Authentication
             {
                 UserID = Id.ToString(),
                 UserName = UserName,
-                DisplayName = DisplayName
+                DisplayName = DisplayName,
+                AgentClientID = ExtraClaims.Find(c => c.Type == AgentTokenClaims.ClientIdType)?.Value ?? "",
             };
         }
 

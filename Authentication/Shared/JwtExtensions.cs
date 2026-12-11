@@ -36,6 +36,10 @@ namespace IT.WebServices.Authentication
                     ValidateIssuer = false,
                     ValidateAudience = false
                 };
+                x.Events = new JwtBearerEvents()
+                {
+                    OnTokenValidated = AgentTokenClaims.ValidateConnection,
+                };
             });
 
             services.AddAuthorization();

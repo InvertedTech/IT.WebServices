@@ -25,7 +25,7 @@ namespace IT.WebServices.Authentication.Services.Microsoft.Controllers
             this.log = log;
         }
 
-        public async Task<IActionResult> Index()
+        public async Task<IActionResult> Index(string? returnUrl, string? nonce)
         {
             var claims = (User?.Identity as ClaimsIdentity)?.Claims?.ToList() ?? new();
             foreach (var c in claims)
@@ -40,6 +40,9 @@ namespace IT.WebServices.Authentication.Services.Microsoft.Controllers
             log.LogInformation("UserId: {userId}", userId.ToString());
             if (userId == Guid.Empty)
                 return Unauthorized();
+
+            if (!string.IsNullOrEmpty(returnUrl))
+                return RedirectWithTicket(userId, returnUrl, nonce);
 
             var token = await tokenHelper.GenerateToken(userId);
             log.LogInformation("Token: {token}", token);
@@ -69,6 +72,42 @@ namespace IT.WebServices.Authentication.Services.Microsoft.Controllers
             uriBuilder.Query = query.ToString();
 
             return Redirect(uriBuilder.Uri.ToString());
+        }
+
+        private IActionResult RedirectWithTicket(Guid userId, string returnUrl, string? nonce)
+        {
+            if (!IsAllowedReturnUrl(returnUrl) || !IsValidNonce(nonce) || !OAuthHandoffTicket.IsConfigured)
+            {
+                log.LogWarning("Refused sign-in return address {ReturnUrl}", returnUrl);
+                return BadRequest();
+            }
+
+            var uriBuilder = new UriBuilder(returnUrl);
+            var query = HttpUtility.ParseQueryString(uriBuilder.Query);
+            query["ticket"] = OAuthHandoffTicket.Create(userId, nonce!);
+            uriBuilder.Query = query.ToString();
+
+            return Redirect(uriBuilder.Uri.ToString());
+        }
+
+        private bool IsAllowedReturnUrl(string returnUrl)
+        {
+            if (!Uri.TryCreate(returnUrl, UriKind.Absolute, out var uri)
+                || !string.IsNullOrEmpty(uri.Query)
+                || !string.IsNullOrEmpty(uri.Fragment)
+                || !string.IsNullOrEmpty(uri.UserInfo))
+                return false;
+
+            return settings.AllowedReturnUrls.Any(a =>
+                Uri.TryCreate(a, UriKind.Absolute, out var allowed)
+                && Uri.Compare(uri, allowed, UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped, StringComparison.OrdinalIgnoreCase) == 0);
+        }
+
+        private static bool IsValidNonce(string? nonce)
+        {
+            return !string.IsNullOrEmpty(nonce)
+                && nonce.Length <= 128
+                && nonce.All(c => char.IsAsciiLetterOrDigit(c) || c == '-' || c == '_');
         }
 
         private string GetMainDomain()
