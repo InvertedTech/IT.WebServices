@@ -9,6 +9,7 @@ namespace IT.WebServices.Authentication.OAuth.Data
         Task Save(string token, StoredRefreshToken details);
         Task<StoredRefreshToken?> Take(string token);
         Task<List<StoredRefreshToken>> GetByUser(Guid userId);
+        Task<bool?> IsConnectionActive(Guid connectionId);
         Task DeleteConnection(Guid userId, Guid connectionId);
         Task DeleteAllForUser(Guid userId);
         Task DeleteAllForClient(string clientId);

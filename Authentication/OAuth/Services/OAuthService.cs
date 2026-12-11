@@ -1,6 +1,7 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using IT.WebServices.Authentication.OAuth.Data;
+using IT.WebServices.Authentication.OAuth.Helpers;
 using IT.WebServices.Authentication.Services.Data;
 using IT.WebServices.Fragments;
 using IT.WebServices.Fragments.Authentication.OAuth;
@@ -23,14 +24,16 @@ namespace IT.WebServices.Authentication.OAuth.Services
         private readonly IOAuthClientDataProvider clientProvider;
         private readonly IOAuthRefreshTokenDataProvider refreshTokenProvider;
         private readonly IUserDataProvider userProvider;
+        private readonly AgentConnectionValidator connectionValidator;
 
-        public OAuthService(OfflineHelper offlineHelper, ILogger<OAuthService> logger, IOAuthClientDataProvider clientProvider, IOAuthRefreshTokenDataProvider refreshTokenProvider, IUserDataProvider userProvider)
+        public OAuthService(OfflineHelper offlineHelper, ILogger<OAuthService> logger, IOAuthClientDataProvider clientProvider, IOAuthRefreshTokenDataProvider refreshTokenProvider, IUserDataProvider userProvider, AgentConnectionValidator connectionValidator)
         {
             this.offlineHelper = offlineHelper;
             this.logger = logger;
             this.clientProvider = clientProvider;
             this.refreshTokenProvider = refreshTokenProvider;
             this.userProvider = userProvider;
+            this.connectionValidator = connectionValidator;
         }
 
         [Authorize(Roles = RoleAbilities.ROLE_IS_ADMIN_OR_OWNER)]
@@ -50,6 +53,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
 
                 await refreshTokenProvider.DeleteAllForClient(client.ClientID);
                 await clientProvider.Delete(client.ClientID);
+                connectionValidator.Forget();
 
                 return new() { Error = GenericErrorExtensions.CreateNoError() };
             }
@@ -148,6 +152,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
                     return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonNotFound, "User not found") };
 
                 await refreshTokenProvider.DeleteAllForUser(userId);
+                connectionValidator.Forget();
 
                 return new() { Error = GenericErrorExtensions.CreateNoError() };
             }
@@ -178,6 +183,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
                     return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonNotFound, "Connection not found") };
 
                 await refreshTokenProvider.DeleteConnection(userId, connectionId);
+                connectionValidator.Forget();
 
                 return new() { Error = GenericErrorExtensions.CreateNoError() };
             }
@@ -207,6 +213,7 @@ namespace IT.WebServices.Authentication.OAuth.Services
                     return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonNotFound, "Connection not found") };
 
                 await refreshTokenProvider.DeleteConnection(userToken.Id, connectionId);
+                connectionValidator.Forget();
 
                 return new() { Error = GenericErrorExtensions.CreateNoError() };
             }

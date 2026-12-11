@@ -43,7 +43,23 @@ namespace IT.WebServices.Authentication.Services.Helpers
             return GenerateToken(record.Normal, otherClaims);
         }
 
+        public async Task<string> GenerateToken(Guid id, IEnumerable<Claim> extraClaims)
+        {
+            var record = await dataProvider.GetById(id);
+            if (record == null)
+                return string.Empty;
+
+            var otherClaims = await claimsClient.GetOtherClaims(id);
+
+            return GenerateToken(record.Normal, otherClaims, extraClaims);
+        }
+
         public string GenerateToken(UserNormalRecord user, IEnumerable<ClaimRecord> otherClaims)
+        {
+            return GenerateToken(user, otherClaims, Array.Empty<Claim>());
+        }
+
+        public string GenerateToken(UserNormalRecord user, IEnumerable<ClaimRecord> otherClaims, IEnumerable<Claim> extraClaims)
         {
             var onUser = new ONUser()
             {
@@ -65,6 +81,8 @@ namespace IT.WebServices.Authentication.Services.Helpers
                     ))
                 );
             }
+
+            onUser.ExtraClaims.AddRange(extraClaims);
 
             return GenerateToken(onUser);
         }

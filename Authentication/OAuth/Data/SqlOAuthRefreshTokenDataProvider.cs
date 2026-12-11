@@ -117,6 +117,38 @@ namespace IT.WebServices.Authentication.OAuth.Data
             }
         }
 
+        public async Task<bool?> IsConnectionActive(Guid connectionId)
+        {
+            try
+            {
+                const string query = @"
+                    SELECT
+                        ConnectionID
+                    FROM
+                        Auth_OAuthRefreshToken
+                    WHERE
+                        ConnectionID = @ConnectionID
+                        AND ExpiresOnUTC > @Now
+                    LIMIT 1
+                ";
+
+                var parameters = new MySqlParameter[]
+                {
+                    new MySqlParameter("ConnectionID", connectionId.ToString()),
+                    new MySqlParameter("Now", DateTime.UtcNow),
+                };
+
+                using var rdr = await sql.ReturnReader(query, parameters);
+
+                return await rdr.ReadAsync();
+            }
+            catch (Exception ex)
+            {
+                log.LogError(ex, "Error in SqlOAuthRefreshTokenDataProvider.IsConnectionActive");
+                return null;
+            }
+        }
+
         public async Task DeleteConnection(Guid userId, Guid connectionId)
         {
             try

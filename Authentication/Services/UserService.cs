@@ -1492,7 +1492,7 @@ namespace IT.WebServices.Authentication.Services
                 await dataProvider.Save(record);
                 var otherClaims = await claimsClient.GetOtherClaims(userToken.Id);
 
-                return new() { BearerToken = tokenHelper.GenerateToken(record.Normal, otherClaims), Error = GenericErrorExtensions.CreateNoError() };
+                return new() { BearerToken = tokenHelper.GenerateToken(record.Normal, otherClaims, AgentTokenClaims.Carry(userToken)), Error = GenericErrorExtensions.CreateNoError() };
             }
             catch
             {
@@ -1517,7 +1517,7 @@ namespace IT.WebServices.Authentication.Services
 
                 var otherClaims = await claimsClient.GetOtherClaims(userToken.Id);
 
-                return new() { BearerToken = tokenHelper.GenerateToken(record.Normal, otherClaims) };
+                return new() { BearerToken = tokenHelper.GenerateToken(record.Normal, otherClaims, AgentTokenClaims.Carry(userToken)) };
             }
             catch
             {

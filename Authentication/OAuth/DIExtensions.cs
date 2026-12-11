@@ -1,4 +1,5 @@
-﻿using IT.WebServices.Authentication.OAuth.Data;
+﻿using IT.WebServices.Authentication;
+using IT.WebServices.Authentication.OAuth.Data;
 using IT.WebServices.Authentication.OAuth.Endpoints;
 using IT.WebServices.Authentication.OAuth.Helpers;
 using IT.WebServices.Authentication.OAuth.Services;
@@ -22,6 +23,8 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddSingleton<OAuthRateLimiter>();
             services.AddSingleton<AgentUserPolicy>();
             services.AddSingleton<PendingAuthorizationStore>();
+            services.AddSingleton<AgentConnectionValidator>();
+            services.AddSingleton<IAgentConnectionValidator>(sp => sp.GetRequiredService<AgentConnectionValidator>());
 
             services.AddCors(PublicCors.Configure);
 

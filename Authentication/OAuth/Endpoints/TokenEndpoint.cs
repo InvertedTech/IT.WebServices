@@ -105,7 +105,9 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
             if (user == null)
                 return Error("invalid_grant", "This account can't connect AI agents.");
 
-            var accessToken = await tokenHelper.GenerateToken(stored.UserID);
+            var connectionId = Guid.NewGuid();
+
+            var accessToken = await tokenHelper.GenerateToken(stored.UserID, AgentTokenClaims.Create(connectionId, stored.ClientID));
             if (string.IsNullOrEmpty(accessToken))
                 return Error("server_error", "Could not issue a token.", StatusCodes.Status500InternalServerError);
 
@@ -114,7 +116,7 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
 
             await refreshTokenProvider.Save(refreshToken, new StoredRefreshToken()
             {
-                ConnectionID = Guid.NewGuid(),
+                ConnectionID = connectionId,
                 ClientID = stored.ClientID,
                 UserID = stored.UserID,
                 ConnectedOnUTC = now,
@@ -153,7 +155,7 @@ namespace IT.WebServices.Authentication.OAuth.Endpoints
             if (user == null)
                 return Error("invalid_grant", "This account can't connect AI agents.");
 
-            var accessToken = await tokenHelper.GenerateToken(stored.UserID);
+            var accessToken = await tokenHelper.GenerateToken(stored.UserID, AgentTokenClaims.Create(stored.ConnectionID, stored.ClientID));
             if (string.IsNullOrEmpty(accessToken))
                 return Error("server_error", "Could not issue a token.", StatusCodes.Status500InternalServerError);
 
