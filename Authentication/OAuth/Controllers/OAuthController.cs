@@ -15,6 +15,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -103,8 +104,41 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
                 }
             }
 
+            if (IsAzureMode())
+                return StartAzureSignIn(pending);
+
             pendingStore.Save(HttpContext, pending);
             return SignInPage(pending);
+        }
+
+        [HttpGet("azure")]
+        public async Task<IActionResult> AzureReturn([FromQuery(Name = "ticket")] string? ticket)
+        {
+            var pending = pendingStore.Load(HttpContext);
+            if (pending == null || string.IsNullOrEmpty(pending.Nonce))
+                return ErrorPage("This sign-in has expired. Start again from the app.");
+
+            if (!IsAzureMode()
+                || !OAuthHandoffTicket.TryRead(ticket, out var userId, out var nonce)
+                || !CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(nonce), Encoding.UTF8.GetBytes(pending.Nonce)))
+            {
+                logger.LogWarning("OAuth Microsoft sign-in returned an invalid ticket for client {ClientId}", pending.ClientId);
+                return ErrorPage("Sign-in didn't complete. Start again from the app.");
+            }
+
+            pending.Nonce = null;
+
+            var user = await userPolicy.GetAllowedUser(userId);
+            if (user == null)
+            {
+                pendingStore.Clear(HttpContext);
+                return RedirectWithError(pending.RedirectUri, "access_denied", "This account can't connect AI agents.", pending.State);
+            }
+
+            pending.UserId = user.Normal.Public.UserID;
+            pendingStore.Save(HttpContext, pending);
+
+            return ConsentPage(pending, user);
         }
 
         [HttpPost("signin")]
@@ -114,6 +148,9 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
             var pending = pendingStore.Load(HttpContext);
             if (pending == null)
                 return ErrorPage("This sign-in has expired. Start again from the app.");
+
+            if (IsAzureMode())
+                return ErrorPage("This site signs in with Microsoft. Start again from the app.");
 
             var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
             var login = (username ?? string.Empty).Trim();
@@ -190,6 +227,31 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
                 query["state"] = pending.State;
 
             return Redirect(QueryHelpers.AddQueryString(pending.RedirectUri, query));
+        }
+
+        private bool IsAzureMode()
+        {
+            return string.Equals(settings.OAuthSignInMode, "azure", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private IActionResult StartAzureSignIn(PendingAuthorization pending)
+        {
+            if (string.IsNullOrWhiteSpace(settings.MicrosoftLoginUrl) || !OAuthHandoffTicket.IsConfigured)
+            {
+                logger.LogError("OAuth Microsoft sign-in needs AppSettings__MicrosoftLoginUrl and {KeyName} to be set", OAuthHandoffTicket.KEY_ENVIRONMENT_NAME);
+                return ErrorPage("Sign-in isn't set up for this site yet.");
+            }
+
+            pending.Nonce = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+            pendingStore.Save(HttpContext, pending);
+
+            var query = new Dictionary<string, string?>()
+            {
+                ["returnUrl"] = PublicUrl.GetBaseUrl(Request, settings) + "/oauth/authorize/azure",
+                ["nonce"] = pending.Nonce,
+            };
+
+            return Redirect(QueryHelpers.AddQueryString(settings.MicrosoftLoginUrl, query));
         }
 
         private string McpResource()

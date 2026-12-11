@@ -14,6 +14,7 @@ namespace IT.WebServices.Authentication.OAuth.Helpers
         public string? State { get; set; }
         public string? Resource { get; set; }
         public string? UserId { get; set; }
+        public string? Nonce { get; set; }
     }
 
     public class PendingAuthorizationStore

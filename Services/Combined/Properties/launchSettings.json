@@ -13,7 +13,10 @@
         "QR_CODE_ADMIN_REDIRECT": "http://localhost:3001/users/verify-qr",
         "QR_CODE_MINIMUM_SUB_LEVEL": "2500",
         "RESET_PASSWORD_REDIRECT": "http://localhost:3000/reset-password",
-        "AppSettings__PublicBaseUrl": "https://national-loon-roughly.ngrok-free.app"
+        "AppSettings__PublicBaseUrl": "https://national-loon-roughly.ngrok-free.app",
+        "AppSettings__OAuthSignInMode": "azure",
+        "AppSettings__MicrosoftLoginUrl": "https://localhost:7144/",
+        "OAUTH_HANDOFF_KEY": "/zwusIWkpwubHzSIIQDwW+DwQAK7o7b6oeXJtS1NC+w="
       },
       "dotnetRunMessages": true,
       "applicationUrl": "http://localhost:8001/swagger"
