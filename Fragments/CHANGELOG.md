@@ -1,5 +1,16 @@
 # @inverted-tech/fragments
 
+## 0.21.0
+
+### Minor Changes
+
+- Add MCP server and AI agent sign-in support
+  - New `Authentication/OAuth` export with `OAuthClientRecord`, `AgentConnectionRecord` and the `OAuthInterface` service: list and delete OAuth clients (admin), list and revoke a user's agent connections or all of them (admin), and list and revoke your own agent connections
+  - Settings: `McpPrivateRecord` (on/off and read-only switches, per-section abilities for CMS, comments and pages, rate limits, allowed browser origins and the OAuth redirect URI allow-list) and `McpOwnerRecord` (whether agents may publish or delete), saved with the new `ModifyMCPPrivateData` and `ModifyMCPOwnerData` RPCs
+  - Audit log: new `ActionAgent*` actions (signed in, sign-in failed, token issued, client registered, client deleted, connection revoked), `TargetAgentClient` and `TargetAgentConnection` targets, and `AuditActor.AgentClientID`, which marks changes an AI agent made on a user's behalf
+  - API client: endpoints for OAuth clients, agent connections and the MCP settings
+  - Validation: the OAuth messages are now registered with the protovalidate validator
+
 ## 0.20.1
 
 ### Patch Changes

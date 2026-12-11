@@ -160,6 +160,17 @@ export function createApiEndpoints(baseUrl: string) {
 				`${baseUrl}/auth/admin/totp/${userId}/${totpId}/disable`,
 			adminVerifyTotp: (userId: string, totpId: string) =>
 				`${baseUrl}/auth/admin/totp/${userId}/${totpId}/verify`,
+			adminListOAuthClients: `${baseUrl}/auth/admin/oauth/clients`,
+			adminDeleteOAuthClient: `${baseUrl}/auth/admin/oauth/clients/delete`,
+			adminGetAgentConnections: (userId: string) =>
+				`${baseUrl}/auth/admin/agents/${userId}`,
+			adminRevokeAgentConnection: (userId: string, connectionId: string) =>
+				`${baseUrl}/auth/admin/agents/${userId}/${connectionId}/revoke`,
+			adminRevokeAllAgentConnections: (userId: string) =>
+				`${baseUrl}/auth/admin/agents/${userId}/revoke-all`,
+			getOwnAgentConnections: `${baseUrl}/auth/agents`,
+			revokeOwnAgentConnection: (connectionId: string) =>
+				`${baseUrl}/auth/agents/${connectionId}/revoke`,
 		},
 		asset: {
 			getAssetData: (id: string) => `${baseUrl}/cms/asset/${id}/data`,
@@ -295,6 +306,8 @@ export function createApiEndpoints(baseUrl: string) {
 			saveEventsPublic: `${baseUrl}/settings/events/public`,
 			saveEventsPrivate: `${baseUrl}/settings/events/private`,
 			saveEventsOwner: `${baseUrl}/settings/events/owner`,
+			saveMcpPrivate: `${baseUrl}/settings/mcp/private`,
+			saveMcpOwner: `${baseUrl}/settings/mcp/owner`,
 		},
 		dashboard: {
 			getDashboard: `${baseUrl}/admin/dashboard`,

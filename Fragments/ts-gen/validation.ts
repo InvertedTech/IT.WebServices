@@ -32,6 +32,7 @@ function collectFiles(): GenFile[] {
 	const files: GenFile[] = [];
 	const mods = [
 		Auth,
+		Auth.OAuth,
 		Authorization,
 		Comment,
 		Content,
