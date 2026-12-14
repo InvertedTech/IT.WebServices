@@ -50,9 +50,11 @@ message ContentPublicData {
   // CMS_Content.Author is varchar(100) utf8mb4
   string Author = 3 [(buf.validate.field).string.max_len = 100];
   string AuthorID = 13 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.uuid = true];
   // CMS_Content.URL is varchar(100) utf8mb4
   string URL = 4 [
+    (buf.validate.field).ignore = IGNORE_IF_ZERO_VALUE,
     (buf.validate.field).string.min_len = 3,
     (buf.validate.field).string.max_len = 100
   ];
