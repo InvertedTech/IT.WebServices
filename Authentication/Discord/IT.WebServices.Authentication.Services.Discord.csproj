@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UserSecretsId>aspnet-IT.WebServices.Authentication.Services.Discord-851d40b8-92d9-420e-bd90-eb11f3a6a310</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.2" NoWarn="NU1605" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Services\IT.WebServices.Authentication.Services.csproj" />
+  </ItemGroup>
+
+</Project>

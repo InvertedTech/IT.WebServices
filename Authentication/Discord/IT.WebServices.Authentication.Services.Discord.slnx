@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="../../Base/IT.WebServices.Base.csproj" />
+  <Project Path="../../Clients/IT.WebServices.Clients.csproj" />
+  <Project Path="../../Crypto/IT.WebServices.Crypto/IT.WebServices.Crypto.csproj" />
+  <Project Path="../../Fragments/IT.WebServices.Fragments.csproj" />
+  <Project Path="../Services/IT.WebServices.Authentication.Services.csproj" />
+  <Project Path="../Shared/IT.WebServices.Authentication.Shared.csproj" />
+  <Project Path="IT.WebServices.Authentication.Services.Discord.csproj" />
+</Solution>
