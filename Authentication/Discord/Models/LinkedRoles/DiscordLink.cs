@@ -9,7 +9,7 @@
         public byte[] AccessTokenEnc { get; set; } = [];
         public byte[] RefreshTokenEnc { get; set; } = [];
         public DateTime TokenExpiresOnUTC { get; set; }
-        public byte? PushedTier { get; set; }
+        public ushort? PushedTier { get; set; }
         public DateTime? PushedOnUTC { get; set; }
         public string? LastError { get; set; }
     }

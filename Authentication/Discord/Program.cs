@@ -29,6 +29,11 @@ namespace IT.WebServices.Authentication.Services.Discord
             builder.Services.AddAuthenticationClasses();
             builder.Services.AddHttpClient<LinkedRolesClient>();
             builder.Services.AddTransient<ILinkedRolesService, LinkedRolesService>();
+            builder.Services.AddSingleton<LinkStateStore>();
+
+            // Site sign-in: reads the main site's JWT cookie, so ONUserHelper knows the member.
+            builder.Services.AddJwtAuthentication();
+            builder.Services.AddControllers();
 
             var app = builder.Build();
 
@@ -37,6 +42,10 @@ namespace IT.WebServices.Authentication.Services.Discord
 
             if (!registered.IsOk)
                 app.Logger.LogError("Discord tier field not registered: {Status} {Error}", registered.Status, registered.Error);
+
+            app.UseRouting();
+            app.UseJwtApiAuthentication();
+            app.MapControllers();
 
             app.Run();
         }

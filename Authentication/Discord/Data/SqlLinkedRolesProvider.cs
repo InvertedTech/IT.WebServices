@@ -178,7 +178,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Data
                 AccessTokenEnc = rdr["AccessTokenEnc"] as byte[] ?? [],
                 RefreshTokenEnc = rdr["RefreshTokenEnc"] as byte[] ?? [],
                 TokenExpiresOnUTC = Utc(rdr["TokenExpiresOnUTC"]) ?? DateTime.MinValue,
-                PushedTier = rdr["PushedTier"] is DBNull ? null : Convert.ToByte(rdr["PushedTier"]),
+                PushedTier = rdr["PushedTier"] is DBNull ? null : Convert.ToUInt16(rdr["PushedTier"]),
                 PushedOnUTC = Utc(rdr["PushedOnUTC"]),
                 LastError = rdr["LastError"] as string
             };

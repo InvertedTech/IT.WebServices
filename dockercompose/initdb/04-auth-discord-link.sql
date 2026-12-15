@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS `Auth_DiscordLink` (
   `AccessTokenEnc` varbinary(1024) NOT NULL,
   `RefreshTokenEnc` varbinary(1024) NOT NULL,
   `TokenExpiresOnUTC` datetime NOT NULL,
-  `PushedTier` tinyint(3) unsigned DEFAULT NULL,
+  `PushedTier` smallint(5) unsigned DEFAULT NULL,
   `PushedOnUTC` datetime DEFAULT NULL,
   `LastError` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`UserID`),

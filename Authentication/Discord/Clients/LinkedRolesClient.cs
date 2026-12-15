@@ -14,7 +14,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Clients
         private readonly HttpClient http;
         private readonly LinkedRolesSettings settings;
 
-        public static readonly MetadataField TierField = new(2, "tier", "Tier", "Subscription tier is at least this number");
+        public static readonly MetadataField TierField = new(2, "tier", "Subscription", "Monthly subscription is at least this many dollars");
 
         public LinkedRolesClient(HttpClient http, LinkedRolesSettings settings)
         {

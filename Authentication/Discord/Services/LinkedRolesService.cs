@@ -29,7 +29,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
         public async Task<LinkedRolesResult> PushTier(string userId, int tier, CancellationToken cancel = default)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(tier);
-            ArgumentOutOfRangeException.ThrowIfGreaterThan(tier, byte.MaxValue);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(tier, ushort.MaxValue);
 
             var gate = userLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
             await gate.WaitAsync(cancel);
@@ -83,7 +83,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
                 if (!pushed.IsOk)
                     return await Fail(link, pushed, cancel);
 
-                link.PushedTier = (byte)tier;
+                link.PushedTier = (ushort)tier;
                 link.PushedOnUTC = DateTime.UtcNow;
                 link.LastError = null;
                 await provider.Save(link, cancel);
