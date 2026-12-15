@@ -1,8 +1,10 @@
+using IT.WebServices.Authentication.Services.Discord.Helpers;
 using IT.WebServices.Models;
 using IT.WebServices.Helpers;
 using IT.WebServices.Authentication.Services.Discord.Clients;
 using IT.WebServices.Authentication.Services.Discord.Data;
 using IT.WebServices.Authentication.Services.Discord.Models.LinkedRoles;
+using IT.WebServices.Authentication.Services.Discord.Services;
 
 namespace IT.WebServices.Authentication.Services.Discord
 {
@@ -20,10 +22,13 @@ namespace IT.WebServices.Authentication.Services.Discord
                 throw new InvalidOperationException($"{LinkedRolesSettings.SectionName} settings not set: {string.Join(", ", missing)}");
 
             builder.Services.AddSingleton(linkedRolesSettings);
+            builder.Services.AddSingleton(new TokenProtector(linkedRolesSettings));
             builder.Services.Configure<AppSettings>(builder.Configuration.GetSection("AppSettings"));
             builder.Services.AddSingleton<MySQLHelper>();
             builder.Services.AddSingleton<ILinkedRolesProvider, SqlLinkedRolesProvider>();
+            builder.Services.AddAuthenticationClasses();
             builder.Services.AddHttpClient<LinkedRolesClient>();
+            builder.Services.AddTransient<ILinkedRolesService, LinkedRolesService>();
 
             var app = builder.Build();
 

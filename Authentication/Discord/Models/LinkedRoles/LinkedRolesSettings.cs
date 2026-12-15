@@ -5,7 +5,8 @@
             string ClientSecret,
             string BotToken,
             string RedirectUri,
-            string PlatformName
+            string PlatformName,
+            string TokenEncryptionKey
         )
     {
         public const string SectionName = "LinkedRoles";
@@ -17,6 +18,7 @@
             if (string.IsNullOrWhiteSpace(BotToken)) yield return nameof(BotToken);
             if (string.IsNullOrWhiteSpace(RedirectUri)) yield return nameof(RedirectUri);
             if (string.IsNullOrWhiteSpace(PlatformName)) yield return nameof(PlatformName);
+            if (string.IsNullOrWhiteSpace(TokenEncryptionKey)) yield return nameof(TokenEncryptionKey);
         }
     }
 }
