@@ -22,6 +22,7 @@ using System.Threading.Tasks;
 namespace IT.WebServices.Authentication.OAuth.Controllers
 {
     [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [Route("oauth/authorize")]
     public class OAuthController : Controller
     {
@@ -94,6 +95,9 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
                 Resource = resource,
             };
 
+            if (IsAzureMode())
+                return StartAzureSignIn(pending);
+
             var signedIn = ONUserHelper.ParseUser(HttpContext);
             if (signedIn != null)
             {
@@ -107,10 +111,8 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
                 }
             }
 
-            if (IsAzureMode())
-                return StartAzureSignIn(pending);
-
             pendingStore.Save(HttpContext, pending);
+            logger.LogInformation("OAuth using local sign-in for client {ClientId} on {Instance}", pending.ClientId, Environment.MachineName);
             return SignInPage(pending);
         }
 
@@ -131,6 +133,7 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
             }
 
             pending.Nonce = null;
+            pending.AzureVerified = true;
 
             var user = await userPolicy.GetAllowedUser(userId);
             if (user == null)
@@ -155,7 +158,7 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
             if (pending == null)
                 return ErrorPage("This sign-in has expired. Start again from the app.");
 
-            if (IsAzureMode())
+            if (IsAzureMode() || pending.Nonce != null || pending.AzureVerified)
                 return ErrorPage("This site signs in with Microsoft. Start again from the app.");
 
             var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
@@ -206,7 +209,7 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
         public async Task<IActionResult> Consent([FromForm] string? decision)
         {
             var pending = pendingStore.Load(HttpContext);
-            if (pending == null || string.IsNullOrEmpty(pending.UserId))
+            if (pending == null || string.IsNullOrEmpty(pending.UserId) || pending.AzureVerified != IsAzureMode())
                 return ErrorPage("This sign-in has expired. Start again from the app.");
 
             pendingStore.Clear(HttpContext);
@@ -250,7 +253,7 @@ namespace IT.WebServices.Authentication.OAuth.Controllers
 
         private bool IsAzureMode()
         {
-            return string.Equals(settings.OAuthSignInMode, "azure", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(settings.OAuthSignInMode?.Trim(), "azure", StringComparison.OrdinalIgnoreCase);
         }
 
         private IActionResult StartAzureSignIn(PendingAuthorization pending)
