@@ -79,6 +79,7 @@ namespace IT.WebServices.Authentication.Services.Microsoft.Controllers
             if (!IsAllowedReturnUrl(returnUrl) || !IsValidNonce(nonce) || !OAuthHandoffTicket.IsConfigured)
             {
                 log.LogWarning("Refused sign-in return address {ReturnUrl}", returnUrl);
+                log.LogWarning("Allowed Urls: {AllowedUrls}", string.Join(", ", settings.AllowedReturnUrls));
                 return BadRequest();
             }
 
