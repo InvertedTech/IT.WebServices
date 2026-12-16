@@ -2,6 +2,7 @@
 using IT.WebServices.Authentication.Services.Discord.Controllers;
 using IT.WebServices.Authentication.Services.Discord.Data;
 using IT.WebServices.Authentication.Services.Discord.Helpers;
+using IT.WebServices.Authentication.Services.Discord.Helpers.BulkJobs;
 using IT.WebServices.Authentication.Services.Discord.Models.LinkedRoles;
 using IT.WebServices.Authentication.Services.Discord.Services;
 using IT.WebServices.Helpers;
@@ -38,6 +39,12 @@ namespace Microsoft.Extensions.DependencyInjection
             services.AddSingleton(state);
             services.AddHostedService<DiscordLinkedRolesStartup>();
 
+            // Read-only pieces don't need the key, so the gRPC services can always answer (NotConfigured at worst).
+            services.TryAddSingleton<SettingsHelper>();
+            services.AddSingleton<DiscordSettingsReader>();
+            services.AddSingleton<ILinkedRolesProvider, SqlLinkedRolesProvider>();
+            services.AddSingleton<DiscordBulkHelper>();
+
             if (protector == null)
             {
                 // Its dependencies aren't registered, so keep the link endpoints out of routing entirely.
@@ -47,19 +54,21 @@ namespace Microsoft.Extensions.DependencyInjection
 
             services.AddSingleton(auth);
             services.AddSingleton(protector);
-            services.TryAddSingleton<SettingsHelper>();
-            services.AddSingleton<DiscordSettingsReader>();
             services.AddSingleton<LinkStateStore>();
-            services.AddSingleton<ILinkedRolesProvider, SqlLinkedRolesProvider>();
             services.AddHttpClient<LinkedRolesClient>();
             services.AddTransient<ILinkedRolesService, LinkedRolesService>();
+            services.AddTransient<SyncAllTiers>();
+            services.AddTransient<RetryFailed>();
+            services.AddTransient<RefreshExpiringTokens>();
 
             return services;
         }
 
-        // The link controller is mapped with the host's controllers. gRPC services are added here later.
+        // The link controller is mapped with the host's controllers.
         public static IEndpointRouteBuilder MapDiscordLinkedRolesService(this IEndpointRouteBuilder endpoints)
         {
+            endpoints.MapGrpcService<DiscordService>();
+            endpoints.MapGrpcService<AdminDiscordService>();
             return endpoints;
         }
 

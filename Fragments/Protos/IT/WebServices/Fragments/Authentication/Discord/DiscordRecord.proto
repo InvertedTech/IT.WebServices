@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package IT.WebServices.Fragments.Authentication.Discord;
+import "google/protobuf/timestamp.proto";
+
+enum DiscordConnectionStatus {
+	NotConfigured = 0;
+	NotLinked = 1;
+	Linked = 2;
+}
+
+message DiscordLinkRecord {
+	string UserID = 1;
+	string DiscordUserID = 2;
+	string DiscordUserName = 3;
+	google.protobuf.Timestamp LinkedOnUTC = 4;
+	google.protobuf.Timestamp TokenExpiresOnUTC = 5;
+	uint32 PushedTier = 6;
+	google.protobuf.Timestamp PushedOnUTC = 7;
+	string LastError = 8;
+}
+
+enum DiscordBulkAction {
+	SyncAllTiers = 0;            // Re-push every link's tier from current subscriptions
+	RetryFailed = 1;             // Only links with LastError set
+	RefreshExpiringTokens = 2;   // Refresh tokens expiring within a few days, before a push needs them
+}
+
+message DiscordBulkActionProgress {
+	DiscordBulkAction Action = 1;
+	float Progress = 2;          // 0 to 100
+	string StatusMessage = 3;
+
+	uint32 Total = 11;           // Links the job will go through
+	uint32 Processed = 12;       // Links handled so far, whatever the outcome
+	uint32 Succeeded = 13;       // Pushed or refreshed
+	uint32 Skipped = 14;         // Already up to date
+	uint32 Failed = 15;          // LastError set
+	uint32 Removed = 16;         // Deleted because the member revoked the app (InvalidGrant)
+
+	google.protobuf.Timestamp CreatedOnUTC = 21;
+	google.protobuf.Timestamp CanceledOnUTC = 22;
+	google.protobuf.Timestamp CompletedOnUTC = 23;
+	string CreatedBy = 31;
+	string CanceledBy = 32;
+}

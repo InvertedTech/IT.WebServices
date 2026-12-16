@@ -1,0 +1,24 @@
+syntax = "proto3";
+
+package IT.WebServices.Fragments.Authentication.Discord;
+
+import "google/api/annotations.proto";
+import "buf/validate/validate.proto";
+import "Protos/IT/WebServices/Fragments/Errors.proto";
+import "Protos/IT/WebServices/Fragments/Authentication/Discord/DiscordRecord.proto";
+
+service DiscordInterface {
+	rpc GetOwnDiscordConnection (GetOwnDiscordConnectionRequest) returns (GetOwnDiscordConnectionResponse) {
+		option (google.api.http) = {
+			get: "/api/discord/connection"
+		};
+	}
+}
+
+message GetOwnDiscordConnectionRequest {}
+
+message GetOwnDiscordConnectionResponse {
+	APIError Error = 1;
+	DiscordLinkRecord Record = 2;
+	DiscordConnectionStatus Status = 3;
+}

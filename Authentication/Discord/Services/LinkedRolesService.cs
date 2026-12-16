@@ -1,5 +1,6 @@
 ﻿using IT.WebServices.Authentication.Services.Data;
 using IT.WebServices.Authentication.Services.Discord.Clients;
+using IT.WebServices.Authentication.Services.Helpers;
 using IT.WebServices.Authentication.Services.Discord.Data;
 using IT.WebServices.Authentication.Services.Discord.Helpers;
 using IT.WebServices.Authentication.Services.Discord.Models.LinkedRoles;
@@ -15,17 +16,110 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
         private readonly TokenProtector protector;
         private readonly IUserDataProvider users;
         private readonly DiscordSettingsReader reader;
+        private readonly ClaimsClient claims;
         private readonly ILogger log;
         private static readonly ConcurrentDictionary<string, SemaphoreSlim> userLocks = new();
 
-        public LinkedRolesService(LinkedRolesClient client, ILinkedRolesProvider provider, TokenProtector protector, IUserDataProvider users, DiscordSettingsReader reader, ILogger<LinkedRolesService> log)
+        public LinkedRolesService(LinkedRolesClient client, ILinkedRolesProvider provider, TokenProtector protector, IUserDataProvider users, DiscordSettingsReader reader, ClaimsClient claims, ILogger<LinkedRolesService> log)
         {
             this.client = client;
             this.provider = provider;
             this.protector = protector;
             this.users = users;
             this.reader = reader;
+            this.claims = claims;
             this.log = log;
+        }
+
+        public async Task<LinkedRolesResult<int>> PushCurrentTier(string userId, CancellationToken cancel = default)
+        {
+            if (!Guid.TryParse(userId, out var id))
+                return new LinkedRolesResult<int>(LinkedRolesStatus.Failed, 0, "Invalid user ID");
+
+            if (reader.Current == null)
+                return new LinkedRolesResult<int>(LinkedRolesStatus.NotConfigured, 0, "Discord linked roles is not configured");
+
+            var userClaims = await claims.GetOtherClaims(id);
+            var level = userClaims.FirstOrDefault(c => c.Name == ONUser.SubscriptionLevelType);
+            var cents = level != null && uint.TryParse(level.Value, out var parsed) ? parsed : 0;
+            var tier = (int)(cents / 100);
+
+            var result = await PushTier(userId, tier, cancel);
+            return new LinkedRolesResult<int>(result.Status, tier, result.Error);
+        }
+
+        public async Task<bool> Unlink(string userId, CancellationToken cancel = default)
+        {
+            var gate = userLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync(cancel);
+            try
+            {
+                var link = await provider.GetByUserID(userId, cancel);
+                if (link == null)
+                    return false;
+
+                await ClearLinkBestEffort(link, cancel);
+                await provider.Delete(link, cancel);
+
+                log.LogInformation("Discord account {DiscordUserID} unlinked from user {UserID}", link.DiscordUserID, userId);
+                return true;
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
+
+        public async Task<LinkedRolesResult> RefreshLinkTokens(string userId, CancellationToken cancel = default)
+        {
+            if (reader.Current == null)
+                return new LinkedRolesResult(LinkedRolesStatus.NotConfigured, "Discord linked roles is not configured");
+
+            var gate = userLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
+            await gate.WaitAsync(cancel);
+            try
+            {
+                var link = await provider.GetByUserID(userId, cancel);
+                if (link == null)
+                    return new LinkedRolesResult(LinkedRolesStatus.Failed, "No Discord link found for user");
+
+                var renewed = await RefreshTokens(link, cancel);
+                return new LinkedRolesResult(renewed.Status, renewed.Error);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        }
+
+        private async Task ClearLinkBestEffort(DiscordLink link, CancellationToken cancel)
+        {
+            try
+            {
+                var access = protector.Unprotect(link.AccessTokenEnc);
+                var refresh = protector.Unprotect(link.RefreshTokenEnc);
+
+                var cleared = await client.ClearRoleConnection(access, cancel);
+
+                if (cleared.Status == LinkedRolesStatus.Unauthorized)
+                {
+                    var renewed = await client.Refresh(refresh, cancel);
+                    if (renewed.IsOk && renewed.Value != null)
+                    {
+                        refresh = renewed.Value.RefreshToken;
+                        cleared = await client.ClearRoleConnection(renewed.Value.AccessToken, cancel);
+                    }
+                }
+
+                if (!cleared.IsOk)
+                    log.LogWarning("Could not clear roles for Discord account {DiscordUserID}: {Status} {Error}", link.DiscordUserID, cleared.Status, cleared.Error);
+
+                await client.Revoke(refresh, cancel);
+            }
+            catch (Exception ex)
+            {
+                log.LogWarning(ex, "Error clearing Discord link {DiscordUserID} for user {UserID}", link.DiscordUserID, link.UserID);
+            }
         }
 
         public async Task<LinkedRolesResult> PushTier(string userId, int tier, CancellationToken cancel = default)

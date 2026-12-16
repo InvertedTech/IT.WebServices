@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package IT.WebServices.Fragments.Authentication.Discord;
+
+import "google/api/annotations.proto";
+import "buf/validate/validate.proto";
+import "Protos/IT/WebServices/Fragments/Errors.proto";
+import "Protos/IT/WebServices/Fragments/Authentication/Discord/DiscordRecord.proto";
+
+service AdminDiscordInterface {
+	rpc GetOtherDiscordConnection (GetOtherDiscordConnectionRequest) returns (GetOtherDiscordConnectionResponse) {
+		option (google.api.http) = {
+			get: "/api/discord/admin/user/{UserID}/connection"
+		};
+	}
+	// Re-pushes the member's tier from their current subscription.
+	rpc PushOtherTier (PushOtherTierRequest) returns (PushOtherTierResponse) {
+		option (google.api.http) = {
+			post: "/api/discord/admin/user/{UserID}/tier"
+			body: "*"
+		};
+	}
+	rpc UnlinkOther (UnlinkOtherRequest) returns (UnlinkOtherResponse) {
+		option (google.api.http) = {
+			post: "/api/discord/admin/user/{UserID}/unlink"
+			body: "*"
+		};
+	}
+	rpc DiscordBulkActionCancel (DiscordBulkActionCancelRequest) returns (DiscordBulkActionCancelResponse) {
+		option (google.api.http) = {
+			post: "/api/discord/admin/bulk/cancel"
+			body: "*"
+		};
+	}
+	rpc DiscordBulkActionStart (DiscordBulkActionStartRequest) returns (DiscordBulkActionStartResponse) {
+		option (google.api.http) = {
+			post: "/api/discord/admin/bulk/start"
+			body: "*"
+		};
+	}
+	rpc DiscordBulkActionStatus (DiscordBulkActionStatusRequest) returns (DiscordBulkActionStatusResponse) {
+		option (google.api.http) = {
+			get: "/api/discord/admin/bulk"
+		};
+	}
+}
+
+message GetOtherDiscordConnectionRequest {
+	string UserID = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message GetOtherDiscordConnectionResponse {
+	APIError Error = 1;
+	DiscordLinkRecord Record = 2;
+	DiscordConnectionStatus Status = 3;
+}
+
+message PushOtherTierRequest {
+	string UserID = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message PushOtherTierResponse {
+	APIError Error = 1;
+	uint32 Tier = 2;    // The tier pushed: monthly subscription in whole dollars
+}
+
+message UnlinkOtherRequest {
+	string UserID = 1 [(buf.validate.field).string.min_len = 1];
+}
+
+message UnlinkOtherResponse {
+	APIError Error = 1;
+}
+
+message DiscordBulkActionCancelRequest {
+	DiscordBulkAction Action = 1;
+}
+
+message DiscordBulkActionCancelResponse {
+	repeated DiscordBulkActionProgress Progress = 1;
+}
+
+message DiscordBulkActionStartRequest {
+	DiscordBulkAction Action = 1;
+}
+
+message DiscordBulkActionStartResponse {
+	repeated DiscordBulkActionProgress Progress = 1;
+}
+
+message DiscordBulkActionStatusRequest {
+}
+
+message DiscordBulkActionStatusResponse {
+	repeated DiscordBulkActionProgress Progress = 1;
+}

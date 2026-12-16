@@ -11,6 +11,9 @@
   </PropertyGroup>
   <ItemGroup>
     <None Remove="Protos\IT\WebServices\Fragments\AuditLog\AuditLogInterface.proto" />
+    <None Remove="Protos\IT\WebServices\Fragments\Authentication\Discord\AdminDiscordInterface.proto" />
+    <None Remove="Protos\IT\WebServices\Fragments\Authentication\Discord\DiscordInterface.proto" />
+    <None Remove="Protos\IT\WebServices\Fragments\Authentication\Discord\DiscordRecord.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Authentication\Discord\DiscordSettings.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Authentication\OAuth\OAuthRecord.proto" />
     <None Remove="Protos\IT\WebServices\Fragments\Authentication\OAuth\OAuthService.proto" />
@@ -98,6 +101,9 @@
   <ItemGroup>
     <Protobuf Include="Protos\IT\WebServices\Fragments\AuditLog\AuditLogEntry.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\AuditLog\AuditLogInterface.proto" />
+    <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\Discord\AdminDiscordInterface.proto" />
+    <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\Discord\DiscordInterface.proto" />
+    <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\Discord\DiscordRecord.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\Discord\DiscordSettings.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\OAuth\OAuthRecord.proto" />
     <Protobuf Include="Protos\IT\WebServices\Fragments\Authentication\OAuth\OAuthService.proto" />
