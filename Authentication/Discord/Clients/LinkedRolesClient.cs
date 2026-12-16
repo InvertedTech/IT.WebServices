@@ -53,7 +53,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Clients
             + "&redirect_uri=" + Uri.EscapeDataString(settings.RedirectUri)
             + "&scope=" + Uri.EscapeDataString(Scopes)
             + "&state=" + Uri.EscapeDataString(state)
-            + "&prompt=none";
+            + "&prompt=consent";
 
         public Task<LinkedRolesResult<LinkedRolesTokens>> ExchangeCode(string code, CancellationToken cancel = default) =>
             TokenRequest(new()
@@ -82,7 +82,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Clients
                 }),
             }, cancel);
 
-        public async Task<LinkedRolesResult<string>> GetDiscordUserId(string accessToken, CancellationToken cancel = default)
+        public async Task<LinkedRolesResult<DiscordUser>> GetCurrentUser(string accessToken, CancellationToken cancel = default)
         {
             var req = Bearer(new HttpRequestMessage(HttpMethod.Get, ApiBase + "/users/@me"), accessToken);
             var (status, body, error) = await Raw(req, cancel);
@@ -90,9 +90,13 @@ namespace IT.WebServices.Authentication.Services.Discord.Clients
                 return new(status, null, error);
 
             using var doc = JsonDocument.Parse(body);
-            return doc.RootElement.TryGetProperty("id", out var id) && id.GetString() is { Length: > 0 } s
-                ? new(LinkedRolesStatus.Ok, s)
-                : new(LinkedRolesStatus.Failed, null, "No id in /users/@me");
+            var root = doc.RootElement;
+
+            if (!root.TryGetProperty("id", out var id) || id.GetString() is not { Length: > 0 } discordId)
+                return new(LinkedRolesStatus.Failed, null, "No id in /users/@me");
+
+            var userName = root.TryGetProperty("username", out var name) ? name.GetString() ?? "" : "";
+            return new(LinkedRolesStatus.Ok, new DiscordUser(discordId, userName));
         }
 
         public Task<LinkedRolesResult> PushMetadata(string accessToken, string platformUserName, IDictionary<string, string> metadata, CancellationToken cancel = default)

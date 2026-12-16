@@ -123,14 +123,14 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
                 }
                 var tokens = exchanged.Value;
 
-                var discordUser = await client.GetDiscordUserId(tokens.AccessToken, cancel);
+                var discordUser = await client.GetCurrentUser(tokens.AccessToken, cancel);
                 if (!discordUser.IsOk || discordUser.Value == null)
                 {
                     log.LogWarning("Discord user lookup failed for user {UserID}: {Status} {Error}", userId, discordUser.Status, discordUser.Error);
                     await client.Revoke(tokens.RefreshToken, cancel);
                     return Done(LinkOutcome.Error);
                 }
-                var discordUserId = discordUser.Value;
+                var discordUserId = discordUser.Value.Id;
 
                 // Save would otherwise overwrite the other member's row. Moving a link is a staff action.
                 var other = await provider.GetByDiscordUserID(discordUserId, cancel);
@@ -145,13 +145,13 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
                 var existing = await provider.GetByUserID(userId, cancel);
                 var sameAccount = existing != null && existing.DiscordUserID == discordUserId;
                 if (existing != null && !sameAccount)
-                    await ClearLinkBestEffort(existing, cancel);
+                    await service.Unlink(userId, cancel);
 
                 await provider.Save(new DiscordLink
                 {
                     UserID = userId,
                     DiscordUserID = discordUserId,
-                    DiscordUserName = sameAccount ? existing!.DiscordUserName : null,
+                    DiscordUserName = string.IsNullOrEmpty(discordUser.Value.UserName) ? null : discordUser.Value.UserName,
                     LinkedOnUTC = sameAccount ? existing!.LinkedOnUTC : DateTime.UtcNow,
                     AccessTokenEnc = protector.Protect(tokens.AccessToken),
                     RefreshTokenEnc = protector.Protect(tokens.RefreshToken),
@@ -189,54 +189,13 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
 
             try
             {
-                var link = await provider.GetByUserID(userId, cancel);
-                if (link == null)
-                    return Ok(new { unlinked = false });
-
-                // The row goes even if Discord fails: the member asked to unlink.
-                await ClearLinkBestEffort(link, cancel);
-                await provider.Delete(link, cancel);
-
-                log.LogInformation("Discord account {DiscordUserID} unlinked from user {UserID}", link.DiscordUserID, userId);
-
-                return Ok(new { unlinked = true });
+                var removed = await service.Unlink(userId, cancel);
+                return Ok(new { unlinked = removed });
             }
             catch (Exception ex)
             {
                 log.LogError(ex, "Error unlinking Discord for user {UserID}", userId);
                 return StatusCode(StatusCodes.Status500InternalServerError);
-            }
-        }
-
-        // Removes the link's roles on Discord and revokes its tokens. Never throws.
-        private async Task ClearLinkBestEffort(DiscordLink link, CancellationToken cancel)
-        {
-            try
-            {
-                var access = protector.Unprotect(link.AccessTokenEnc);
-                var refresh = protector.Unprotect(link.RefreshTokenEnc);
-
-                var cleared = await client.ClearRoleConnection(access, cancel);
-
-                // Expired access token: refresh once and retry. The link is going away, so the new pair isn't saved.
-                if (cleared.Status == LinkedRolesStatus.Unauthorized)
-                {
-                    var renewed = await client.Refresh(refresh, cancel);
-                    if (renewed.IsOk && renewed.Value != null)
-                    {
-                        refresh = renewed.Value.RefreshToken;
-                        cleared = await client.ClearRoleConnection(renewed.Value.AccessToken, cancel);
-                    }
-                }
-
-                if (!cleared.IsOk)
-                    log.LogWarning("Could not clear roles for Discord account {DiscordUserID}: {Status} {Error}", link.DiscordUserID, cleared.Status, cleared.Error);
-
-                await client.Revoke(refresh, cancel);
-            }
-            catch (Exception ex)
-            {
-                log.LogWarning(ex, "Error clearing Discord link {DiscordUserID} for user {UserID}", link.DiscordUserID, link.UserID);
             }
         }
 
