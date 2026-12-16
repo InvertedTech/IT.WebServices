@@ -4,6 +4,7 @@ using IT.WebServices.Authentication.Services.Helpers;
 using IT.WebServices.Authentication.Services.Discord.Data;
 using IT.WebServices.Authentication.Services.Discord.Helpers;
 using IT.WebServices.Authentication.Services.Discord.Models.LinkedRoles;
+using IMembershipDataProvider = IT.WebServices.Dashboard.Services.Data.IMembershipDataProvider;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
@@ -17,10 +18,11 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
         private readonly IUserDataProvider users;
         private readonly DiscordSettingsReader reader;
         private readonly ClaimsClient claims;
+        private readonly IServiceProvider services;
         private readonly ILogger log;
         private static readonly ConcurrentDictionary<string, SemaphoreSlim> userLocks = new();
 
-        public LinkedRolesService(LinkedRolesClient client, ILinkedRolesProvider provider, TokenProtector protector, IUserDataProvider users, DiscordSettingsReader reader, ClaimsClient claims, ILogger<LinkedRolesService> log)
+        public LinkedRolesService(LinkedRolesClient client, ILinkedRolesProvider provider, TokenProtector protector, IUserDataProvider users, DiscordSettingsReader reader, ClaimsClient claims, IServiceProvider services, ILogger<LinkedRolesService> log)
         {
             this.client = client;
             this.provider = provider;
@@ -28,24 +30,49 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
             this.users = users;
             this.reader = reader;
             this.claims = claims;
+            this.services = services;
             this.log = log;
         }
 
-        public async Task<LinkedRolesResult<int>> PushCurrentTier(string userId, CancellationToken cancel = default)
+        public async Task<LinkedRolesResult<TierPush>> PushCurrentTier(string userId, CancellationToken cancel = default)
         {
             if (!Guid.TryParse(userId, out var id))
-                return new LinkedRolesResult<int>(LinkedRolesStatus.Failed, 0, "Invalid user ID");
+                return new LinkedRolesResult<TierPush>(LinkedRolesStatus.Failed, null, "Invalid user ID");
 
             if (reader.Current == null)
-                return new LinkedRolesResult<int>(LinkedRolesStatus.NotConfigured, 0, "Discord linked roles is not configured");
+                return new LinkedRolesResult<TierPush>(LinkedRolesStatus.NotConfigured, null, "Discord linked roles is not configured");
 
             var userClaims = await claims.GetOtherClaims(id);
             var level = userClaims.FirstOrDefault(c => c.Name == ONUser.SubscriptionLevelType);
             var cents = level != null && uint.TryParse(level.Value, out var parsed) ? parsed : 0;
             var tier = (int)(cents / 100);
 
-            var result = await PushTier(userId, tier, cancel);
-            return new LinkedRolesResult<int>(result.Status, tier, result.Error);
+            var memberSince = await GetMemberSince(userId);
+
+            var result = await PushTier(userId, tier, memberSince, cancel);
+            return new LinkedRolesResult<TierPush>(result.Status, new TierPush(tier, memberSince), result.Error);
+        }
+
+        private async Task<DateTime?> GetMemberSince(string userId)
+        {
+            var membership = services.GetService<IMembershipDataProvider>();
+            if (membership == null)
+                return null;
+
+            try
+            {
+                var ledger = await membership.GetLedger();
+                if (!ledger.Members.TryGetValue(userId, out var member))
+                    return null;
+
+                var spell = member.SpellAt(DateTime.UtcNow);
+                return spell == null ? null : DateTime.SpecifyKind(spell.Start, DateTimeKind.Utc);
+            }
+            catch (Exception ex)
+            {
+                log.LogWarning(ex, "Could not read membership history for user {UserID}", userId);
+                return null;
+            }
         }
 
         public async Task<bool> Unlink(string userId, CancellationToken cancel = default)
@@ -122,7 +149,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
             }
         }
 
-        public async Task<LinkedRolesResult> PushTier(string userId, int tier, CancellationToken cancel = default)
+        public async Task<LinkedRolesResult> PushTier(string userId, int tier, DateTime? memberSince, CancellationToken cancel = default)
         {
             ArgumentOutOfRangeException.ThrowIfNegative(tier);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(tier, ushort.MaxValue);
@@ -141,7 +168,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
                     return new LinkedRolesResult(LinkedRolesStatus.Unauthorized, "No Discord link found for user");
                 }
 
-                if (link.PushedTier == tier && link.LastError == null)
+                if (link.PushedTier == tier && link.PushedMemberSince == memberSince && link.LastError == null)
                 {
                     log.LogInformation("Tier {Tier} already pushed for user {UserID}", tier, userId);
                     return new LinkedRolesResult(LinkedRolesStatus.Ok);
@@ -168,7 +195,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
                     accessToken = renewed.Value!;
                 }
 
-                var pushed = await client.PushTier(accessToken, platformUserName, tier, cancel);
+                var pushed = await client.PushTier(accessToken, platformUserName, tier, memberSince, cancel);
 
                 if (pushed.Status == LinkedRolesStatus.Unauthorized)
                 {
@@ -176,13 +203,14 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
                     if (!renewed.IsOk)
                         return await Fail(link, renewed, cancel);
 
-                    pushed = await client.PushTier(renewed.Value!, platformUserName, tier, cancel);
+                    pushed = await client.PushTier(renewed.Value!, platformUserName, tier, memberSince, cancel);
                 }
 
                 if (!pushed.IsOk)
                     return await Fail(link, pushed, cancel);
 
                 link.PushedTier = (ushort)tier;
+                link.PushedMemberSince = memberSince;
                 link.PushedOnUTC = DateTime.UtcNow;
                 link.LastError = null;
                 await provider.Save(link, cancel);

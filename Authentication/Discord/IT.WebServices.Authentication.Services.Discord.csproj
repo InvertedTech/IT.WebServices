@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Services\IT.WebServices.Authentication.Services.csproj" />
+    <ProjectReference Include="..\..\Dashboard\services\IT.WebServices.Dashboard.Services.csproj" />
   </ItemGroup>
 
 </Project>

@@ -11,6 +11,7 @@
         public DateTime TokenExpiresOnUTC { get; set; }
         public ushort? PushedTier { get; set; }
         public DateTime? PushedOnUTC { get; set; }
+        public DateTime? PushedMemberSince { get; set; }
         public string? LastError { get; set; }
     }
 }

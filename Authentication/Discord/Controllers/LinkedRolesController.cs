@@ -159,9 +159,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
                 }, cancel);
 
                 // A failed push keeps the link; PushTier records LastError for a retry.
-                // The tier is the monthly subscription in whole dollars, so role thresholds read as prices.
-                var dollars = (int)((userHelper.MyUser?.SubscriptionLevel ?? 0) / 100);
-                await service.PushTier(userId, dollars, cancel);
+                await service.PushCurrentTier(userId, cancel);
 
                 log.LogInformation("Discord account {DiscordUserID} linked to user {UserID}", discordUserId, userId);
 

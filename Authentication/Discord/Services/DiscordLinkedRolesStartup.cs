@@ -77,12 +77,12 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
 
             lastProblem = null;
 
-            var fingerprint = settings.ClientId + "|" + settings.BotToken;
+            var fingerprint = settings.ClientId + "|" + settings.BotToken + "|" + string.Join(",", LinkedRolesClient.AllFields.Select(f => f.Key));
             if (fingerprint == registeredFor)
                 return;
 
             var client = services.GetRequiredService<LinkedRolesClient>();
-            var registered = await client.RegisterMetadata([LinkedRolesClient.TierField], cancel);
+            var registered = await client.RegisterMetadata(LinkedRolesClient.AllFields, cancel);
 
             if (registered.IsOk)
             {

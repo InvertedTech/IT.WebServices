@@ -18,6 +18,7 @@ message DiscordLinkRecord {
 	uint32 PushedTier = 6;
 	google.protobuf.Timestamp PushedOnUTC = 7;
 	string LastError = 8;
+	google.protobuf.Timestamp PushedMemberSinceUTC = 9;
 }
 
 enum DiscordBulkAction {

@@ -16,6 +16,8 @@ namespace IT.WebServices.Authentication.Services.Discord.Clients
         private readonly DiscordSettingsReader reader;
 
         public static readonly MetadataField TierField = new(2, "tier", "Subscription", "Monthly subscription is at least this many dollars");
+        public static readonly MetadataField MemberSinceField = new(5, "member_since", "Member since", "Continuous membership started at least this many days ago");
+        public static readonly MetadataField[] AllFields = [TierField, MemberSinceField];
 
         public LinkedRolesClient(HttpClient http, DiscordSettingsReader reader)
         {
@@ -111,8 +113,14 @@ namespace IT.WebServices.Authentication.Services.Discord.Clients
             return SendAsync(req, cancel);
         }
 
-        public Task<LinkedRolesResult> PushTier(string accessToken, string platformUserName, int tier, CancellationToken cancel = default) =>
-            PushMetadata(accessToken, platformUserName, new Dictionary<string, string> { [TierField.Key] = tier.ToString() }, cancel);
+        public Task<LinkedRolesResult> PushTier(string accessToken, string platformUserName, int tier, DateTime? memberSince, CancellationToken cancel = default)
+        {
+            var metadata = new Dictionary<string, string> { [TierField.Key] = tier.ToString() };
+            if (memberSince != null)
+                metadata[MemberSinceField.Key] = DateTime.SpecifyKind(memberSince.Value, DateTimeKind.Utc).ToString("yyyy-MM-ddTHH:mm:ssZ");
+
+            return PushMetadata(accessToken, platformUserName, metadata, cancel);
+        }
 
         public Task<LinkedRolesResult> ClearRoleConnection(string accessToken, CancellationToken cancel = default) =>
             SendAsync(Bearer(new HttpRequestMessage(HttpMethod.Delete, RoleConnectionUrl), accessToken), cancel);

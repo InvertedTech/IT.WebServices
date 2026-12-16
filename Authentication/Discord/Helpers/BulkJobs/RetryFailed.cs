@@ -18,7 +18,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Helpers.BulkJobs
         {
             var result = await WithRateLimitRetry(() => linkedRoles.PushCurrentTier(link.UserID, cancel), cancel);
 
-            if (result.IsOk && link.PushedTier == result.Value && link.LastError == null)
+            if (result.IsOk && result.Value != null && link.PushedTier == result.Value.Tier && link.PushedMemberSince == result.Value.MemberSince && link.LastError == null)
                 return Outcome.Skipped;
 
             return FromStatus(result.Status);

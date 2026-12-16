@@ -2,6 +2,7 @@
 using Grpc.Core;
 using IT.WebServices.Authentication.Services.Discord.Data;
 using IT.WebServices.Authentication.Services.Discord.Helpers;
+using IT.WebServices.Authentication.Services.Discord.Models.LinkedRoles;
 using IT.WebServices.Fragments;
 using IT.WebServices.Fragments.Authentication.Discord;
 using IT.WebServices.Helpers;
@@ -19,14 +20,16 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
         private readonly OfflineHelper offlineHelper;
         private readonly ILinkedRolesProvider linkedRolesProvider;
         private readonly DiscordSettingsReader settingsReader;
+        private readonly DiscordLinkedRolesState state;
 
-        public DiscordService(ILogger<DiscordService> log, ONUserHelper userHelper, OfflineHelper offlineHelper, ILinkedRolesProvider linkedRolesProvider, DiscordSettingsReader settingsReader)
+        public DiscordService(ILogger<DiscordService> log, ONUserHelper userHelper, OfflineHelper offlineHelper, ILinkedRolesProvider linkedRolesProvider, DiscordSettingsReader settingsReader, DiscordLinkedRolesState state)
         {
             this.log = log;
             this.userHelper = userHelper;
             this.offlineHelper = offlineHelper;
             this.linkedRolesProvider = linkedRolesProvider;
             this.settingsReader = settingsReader;
+            this.state = state;
         }
 
         [Authorize]
@@ -40,30 +43,26 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
                         Error = GenericErrorExtensions.CreateOfflineError()
                     };
 
-                var link = await linkedRolesProvider.GetByUserID(userHelper.MyUserId.ToString(), context.CancellationToken);
-                if (link == null)
-                {
-                    log.LogWarning("No Discord link found for user {UserID}", userHelper.MyUserId);
+                if (!state.Enabled || settingsReader.Current == null)
                     return new GetOwnDiscordConnectionResponse
                     {
-                        Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonUnauthorized, "No Discord link found for user")
+                        Status = DiscordConnectionStatus.NotConfigured,
+                        Error = GenericErrorExtensions.CreateNoError()
                     };
-                }
 
-                // TODO: Calculate Status based on token expiration and last error, and return that in the response. For now, just return the link data.
+                var link = await linkedRolesProvider.GetByUserID(userHelper.MyUserId.ToString(), context.CancellationToken);
+                if (link == null)
+                    return new GetOwnDiscordConnectionResponse
+                    {
+                        Status = DiscordConnectionStatus.NotLinked,
+                        Error = GenericErrorExtensions.CreateNoError()
+                    };
+
                 return new GetOwnDiscordConnectionResponse
                 {
-                    Record = new DiscordLinkRecord
-                    {
-                        UserID = link.UserID,
-                        DiscordUserID = link.DiscordUserID,
-                        DiscordUserName = link.DiscordUserName ?? "",
-                        LinkedOnUTC = Timestamp.FromDateTime(link.LinkedOnUTC),
-                        TokenExpiresOnUTC =Timestamp.FromDateTime(link.TokenExpiresOnUTC),
-                        PushedTier = link.PushedTier ?? 0,
-                        PushedOnUTC = link.PushedOnUTC?.ToTimestamp() ?? Timestamp.FromDateTime(DateTime.MinValue),
-                        LastError = link.LastError ?? ""
-                    }
+                    Status = DiscordConnectionStatus.Linked,
+                    Record = link.ToRecord(),
+                    Error = GenericErrorExtensions.CreateNoError()
                 };
             }
             catch (Exception ex)

@@ -52,7 +52,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
                 return new()
                 {
                     Status = DiscordConnectionStatus.Linked,
-                    Record = ToRecord(link),
+                    Record = link.ToRecord(),
                     Error = GenericErrorExtensions.CreateNoError(),
                 };
             }
@@ -83,11 +83,11 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
 
                 var result = await linkedRoles.PushCurrentTier(request.UserID, context.CancellationToken);
 
-                log.LogInformation("Admin {AdminID} pushed Discord tier {Tier} for user {UserID}: {Status}", ONUserHelper.ParseUser(context.GetHttpContext())?.Id, result.Value, request.UserID, result.Status);
+                log.LogInformation("Admin {AdminID} pushed Discord tier {Tier} for user {UserID}: {Status}", ONUserHelper.ParseUser(context.GetHttpContext())?.Id, result.Value?.Tier, request.UserID, result.Status);
 
                 return new()
                 {
-                    Tier = (uint)result.Value,
+                    Tier = (uint)(result.Value?.Tier ?? 0),
                     Error = result.IsOk ? GenericErrorExtensions.CreateNoError() : ToError(result),
                 };
             }
@@ -166,24 +166,5 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
             LinkedRolesStatus.RateLimited => GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonProviderUnavailable, result.Error ?? "Discord rate limit"),
             _ => GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonProviderError, result.Error ?? result.Status.ToString()),
         };
-
-        private static DiscordLinkRecord ToRecord(DiscordLink link)
-        {
-            var record = new DiscordLinkRecord
-            {
-                UserID = link.UserID,
-                DiscordUserID = link.DiscordUserID,
-                DiscordUserName = link.DiscordUserName ?? "",
-                LinkedOnUTC = Timestamp.FromDateTime(DateTime.SpecifyKind(link.LinkedOnUTC, DateTimeKind.Utc)),
-                TokenExpiresOnUTC = Timestamp.FromDateTime(DateTime.SpecifyKind(link.TokenExpiresOnUTC, DateTimeKind.Utc)),
-                PushedTier = link.PushedTier ?? 0,
-                LastError = link.LastError ?? "",
-            };
-
-            if (link.PushedOnUTC != null)
-                record.PushedOnUTC = Timestamp.FromDateTime(DateTime.SpecifyKind(link.PushedOnUTC.Value, DateTimeKind.Utc));
-
-            return record;
-        }
     }
 }

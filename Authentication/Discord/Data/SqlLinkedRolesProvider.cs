@@ -130,9 +130,9 @@ namespace IT.WebServices.Authentication.Services.Discord.Data
             {
                 const string query = @"
                     INSERT INTO Auth_DiscordLink
-                        (UserID, DiscordUserID, DiscordUserName, LinkedOnUTC, AccessTokenEnc, RefreshTokenEnc, TokenExpiresOnUTC, PushedTier, PushedOnUTC, LastError)
+                        (UserID, DiscordUserID, DiscordUserName, LinkedOnUTC, AccessTokenEnc, RefreshTokenEnc, TokenExpiresOnUTC, PushedTier, PushedOnUTC, PushedMemberSince, LastError)
                     VALUES
-                        (@UserID, @DiscordUserID, @DiscordUserName, @LinkedOnUTC, @AccessTokenEnc, @RefreshTokenEnc, @TokenExpiresOnUTC, @PushedTier, @PushedOnUTC, @LastError)
+                        (@UserID, @DiscordUserID, @DiscordUserName, @LinkedOnUTC, @AccessTokenEnc, @RefreshTokenEnc, @TokenExpiresOnUTC, @PushedTier, @PushedOnUTC, @PushedMemberSince, @LastError)
                     ON DUPLICATE KEY UPDATE
                         DiscordUserID = VALUES(DiscordUserID),
                         DiscordUserName = VALUES(DiscordUserName),
@@ -142,6 +142,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Data
                         TokenExpiresOnUTC = VALUES(TokenExpiresOnUTC),
                         PushedTier = VALUES(PushedTier),
                         PushedOnUTC = VALUES(PushedOnUTC),
+                        PushedMemberSince = VALUES(PushedMemberSince),
                         LastError = VALUES(LastError)";
 
                 var parameters = new MySqlParameter[]
@@ -155,6 +156,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Data
                     new("TokenExpiresOnUTC", link.TokenExpiresOnUTC),
                     new("PushedTier", link.PushedTier ?? (object)DBNull.Value),
                     new("PushedOnUTC", link.PushedOnUTC ?? (object)DBNull.Value),
+                    new("PushedMemberSince", link.PushedMemberSince ?? (object)DBNull.Value),
                     new("LastError", Truncate(link.LastError, 500) ?? (object)DBNull.Value)
                 };
 
@@ -180,6 +182,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Data
                 TokenExpiresOnUTC = Utc(rdr["TokenExpiresOnUTC"]) ?? DateTime.MinValue,
                 PushedTier = rdr["PushedTier"] is DBNull ? null : Convert.ToUInt16(rdr["PushedTier"]),
                 PushedOnUTC = Utc(rdr["PushedOnUTC"]),
+                PushedMemberSince = Utc(rdr["PushedMemberSince"]),
                 LastError = rdr["LastError"] as string
             };
         }
