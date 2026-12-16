@@ -14,15 +14,17 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
         private readonly ILinkedRolesProvider provider;
         private readonly TokenProtector protector;
         private readonly IUserDataProvider users;
+        private readonly DiscordSettingsReader reader;
         private readonly ILogger log;
         private static readonly ConcurrentDictionary<string, SemaphoreSlim> userLocks = new();
 
-        public LinkedRolesService(LinkedRolesClient client, ILinkedRolesProvider provider, TokenProtector protector, IUserDataProvider users, ILogger<LinkedRolesService> log)
+        public LinkedRolesService(LinkedRolesClient client, ILinkedRolesProvider provider, TokenProtector protector, IUserDataProvider users, DiscordSettingsReader reader, ILogger<LinkedRolesService> log)
         {
             this.client = client;
             this.provider = provider;
             this.protector = protector;
             this.users = users;
+            this.reader = reader;
             this.log = log;
         }
 
@@ -30,6 +32,9 @@ namespace IT.WebServices.Authentication.Services.Discord.Services
         {
             ArgumentOutOfRangeException.ThrowIfNegative(tier);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(tier, ushort.MaxValue);
+
+            if (reader.Current == null)
+                return new LinkedRolesResult(LinkedRolesStatus.NotConfigured, "Discord linked roles is not configured");
 
             var gate = userLocks.GetOrAdd(userId, _ => new SemaphoreSlim(1, 1));
             await gate.WaitAsync(cancel);

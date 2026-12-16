@@ -10,6 +10,7 @@ import "Protos/IT/WebServices/Fragments/Authorization/Payment/Manual/ManualPayme
 import "Protos/IT/WebServices/Fragments/Authorization/Payment/Fortis/FortisSettings.proto";
 import "Protos/IT/WebServices/Fragments/Authorization/Payment/Stripe/StripeSettings.proto";
 import "Protos/IT/WebServices/Fragments/Authorization/Payment/Paypal/PaypalSettings.proto";
+import "Protos/IT/WebServices/Fragments/Authentication/Discord/DiscordSettings.proto";
 import "Protos/IT/WebServices/Fragments/Content/SharedTypes.proto";
 import "Protos/IT/WebServices/Fragments/Comment/SharedTypes.proto";
 import "Protos/IT/WebServices/Fragments/Notification/NotificationSettings.proto";
@@ -33,6 +34,7 @@ message SettingsPublicData {
   NotificationPublicRecord Notification = 14;
   IT.WebServices.Fragments.Authorization.Events.EventPublicSettings Events = 15; // Public settings for events
   IT.WebServices.Fragments.Merch.MerchPublicSettings Merch = 16;
+  IT.WebServices.Fragments.Authentication.Discord.DiscordPublicSettings Discord = 17;
 }
 
 message SettingsPrivateData {
@@ -56,6 +58,7 @@ message SettingsOwnerData {
   IT.WebServices.Fragments.Authorization.Events.EventOwnerSettings Events = 15; // Owner settings for events
   IT.WebServices.Fragments.Merch.MerchOwnerSettings Merch = 16;
   McpOwnerRecord MCP = 17;
+  IT.WebServices.Fragments.Authentication.Discord.DiscordOwnerSettings Discord = 18;
 }
 
 message PersonalizationPublicRecord {

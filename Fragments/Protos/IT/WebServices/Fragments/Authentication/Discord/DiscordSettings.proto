@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package IT.WebServices.Fragments.Authentication.Discord;
+
+// Discord linked roles. The token encryption key is not here: it lives in Auth:Discord config.
+message DiscordPublicSettings {
+  bool Enabled = 1;
+}
+
+message DiscordOwnerSettings {
+  string ClientID = 1;
+  string ClientSecret = 2;
+  string BotToken = 3;
+  string PlatformName = 4;   // Shown on members' Discord connections
+  string LoginUrl = 5;       // Site sign-in page; may contain {returnUrl}
+  string DoneUrl = 6;        // Receives ?discord=<outcome>
+  string RedirectUri = 7;    // Optional; defaults to {PublicBaseUrl}/api/discord/callback
+}

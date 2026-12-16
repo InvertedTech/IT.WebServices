@@ -1,4 +1,5 @@
-﻿using IT.WebServices.Authentication.Services.Discord.Models.LinkedRoles;
+﻿using IT.WebServices.Authentication.Services.Discord.Helpers;
+using IT.WebServices.Authentication.Services.Discord.Models.LinkedRoles;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -12,15 +13,18 @@ namespace IT.WebServices.Authentication.Services.Discord.Clients
         private const string Scopes = "identify role_connections.write";
 
         private readonly HttpClient http;
-        private readonly LinkedRolesSettings settings;
+        private readonly DiscordSettingsReader reader;
 
         public static readonly MetadataField TierField = new(2, "tier", "Subscription", "Monthly subscription is at least this many dollars");
 
-        public LinkedRolesClient(HttpClient http, LinkedRolesSettings settings)
+        public LinkedRolesClient(HttpClient http, DiscordSettingsReader reader)
         {
             this.http = http;
-            this.settings = settings;
+            this.reader = reader;
         }
+
+        // Callers check DiscordSettingsReader.Current first; this only guards against a race with the admin panel.
+        private LinkedRolesSettings settings => reader.Current ?? throw new InvalidOperationException("Discord linked roles is not configured");
 
         public Task<LinkedRolesResult> RegisterMetadata(IEnumerable<MetadataField> fields, CancellationToken cancel = default)
         {

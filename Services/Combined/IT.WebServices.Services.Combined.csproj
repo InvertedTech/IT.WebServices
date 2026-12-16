@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
 	<TargetFramework>net10.0</TargetFramework>
+    <UserSecretsId>it-webservices-combined-141d2d5c-bd2b-4c0e-9853-99ba9434a5d7</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Grpc.AspNetCore.Server.Reflection" Version="2.71.0" />
@@ -9,6 +10,7 @@
     <ProjectReference Include="..\..\AuditLog\services\IT.WebServices.AuditLog.Services.csproj" />
     <ProjectReference Include="..\..\Authentication\Services\IT.WebServices.Authentication.Services.csproj" />
     <ProjectReference Include="..\..\Authentication\OAuth\IT.WebServices.Authentication.OAuth.csproj" />
+    <ProjectReference Include="..\..\Authentication\Discord\IT.WebServices.Authentication.Services.Discord.csproj" />
     <ProjectReference Include="..\..\Authorization\Events\IT.WebServices.Authorization.Events.csproj" />
     <ProjectReference Include="..\..\Authorization\Payment\Combined\IT.WebServices.Authorization.Payment.Combined.csproj" />
     <ProjectReference Include="..\..\Careers\IT.WebServices.Careers.csproj" />

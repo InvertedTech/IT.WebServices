@@ -5,7 +5,7 @@ using System.Text;
 namespace IT.WebServices.Authentication.Services.Discord.Helpers
 {
     // Encrypts Discord tokens for Auth_DiscordLink with AES-256-GCM.
-    // Key: base64 of 32 random bytes in LinkedRoles:TokenEncryptionKey.
+    // Key: base64 of 32 random bytes in Auth:Discord:TokenEncryptionKey.
     // Changing or losing the key makes every stored token unreadable, so everyone links again.
     // Stored layout: 12-byte nonce, 16-byte tag, then the ciphertext.
     public class TokenProtector
@@ -16,19 +16,22 @@ namespace IT.WebServices.Authentication.Services.Discord.Helpers
 
         private readonly byte[] key;
 
-        public TokenProtector(LinkedRolesSettings settings)
+        public TokenProtector(DiscordAuthSettings settings)
         {
+            if (string.IsNullOrWhiteSpace(settings.TokenEncryptionKey))
+                throw new InvalidOperationException("Auth:Discord:TokenEncryptionKey is not set");
+
             try
             {
                 key = Convert.FromBase64String(settings.TokenEncryptionKey);
             }
             catch (FormatException)
             {
-                throw new InvalidOperationException("LinkedRoles:TokenEncryptionKey is not valid base64");
+                throw new InvalidOperationException("Auth:Discord:TokenEncryptionKey is not valid base64");
             }
 
             if (key.Length != KeySize)
-                throw new InvalidOperationException("LinkedRoles:TokenEncryptionKey must be the base64 of 32 bytes");
+                throw new InvalidOperationException("Auth:Discord:TokenEncryptionKey must be the base64 of 32 bytes");
         }
 
         public byte[] Protect(string token)
@@ -69,7 +72,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Helpers
             return Encoding.UTF8.GetString(plain);
         }
 
-        // Makes a new value for LinkedRoles:TokenEncryptionKey.
+        // Makes a new value for Auth:Discord:TokenEncryptionKey.
         public static string GenerateKey()
         {
             return Convert.ToBase64String(RandomNumberGenerator.GetBytes(KeySize));

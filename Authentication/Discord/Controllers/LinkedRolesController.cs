@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.WebUtilities;
 
 namespace IT.WebServices.Authentication.Services.Discord.Controllers
 {
-    // RedirectUri in settings must be {this service's public URL}/api/discord/callback.
+    // The redirect URI (settings, or {PublicBaseUrl}/api/discord/callback) must be listed in the Discord app.
     [Authorize]
     [ApiController]
     [Route("api/discord")]
@@ -21,7 +21,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
         private readonly TokenProtector protector;
         private readonly LinkStateStore linkState;
         private readonly ONUserHelper userHelper;
-        private readonly LinkedRolesSettings settings;
+        private readonly DiscordSettingsReader reader;
         private readonly ILogger log;
 
         // Sent to DoneUrl as ?discord=<outcome>
@@ -35,7 +35,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
             public const string Error = "error";
         }
 
-        public LinkedRolesController(LinkedRolesClient client, ILinkedRolesProvider provider, ILinkedRolesService service, TokenProtector protector, LinkStateStore linkState, ONUserHelper userHelper, LinkedRolesSettings settings, ILogger<LinkedRolesController> log)
+        public LinkedRolesController(LinkedRolesClient client, ILinkedRolesProvider provider, ILinkedRolesService service, TokenProtector protector, LinkStateStore linkState, ONUserHelper userHelper, DiscordSettingsReader reader, ILogger<LinkedRolesController> log)
         {
             this.client = client;
             this.provider = provider;
@@ -43,7 +43,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
             this.protector = protector;
             this.linkState = linkState;
             this.userHelper = userHelper;
-            this.settings = settings;
+            this.reader = reader;
             this.log = log;
         }
 
@@ -52,6 +52,9 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
         [HttpGet("link")]
         public IActionResult StartLink()
         {
+            if (reader.Current == null)
+                return NotFound();
+
             Response.Headers.CacheControl = "no-store";
 
             if (!userHelper.IsLoggedIn)
@@ -69,6 +72,9 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
         [HttpGet("callback")]
         public async Task<IActionResult> Callback([FromQuery] string? code, [FromQuery] string? state, [FromQuery] string? error, CancellationToken cancel)
         {
+            if (reader.Current == null)
+                return NotFound();
+
             Response.Headers.CacheControl = "no-store";
 
             // Single-use whatever happens next.
@@ -171,6 +177,9 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
         [HttpPost("unlink")]
         public async Task<IActionResult> Unlink(CancellationToken cancel)
         {
+            if (reader.Current == null)
+                return NotFound();
+
             // The site login cookie rides along on cross-site requests, so another site could
             // otherwise post here and unlink a member. Browsers mark those requests cross-site.
             if (Request.Headers["Sec-Fetch-Site"] == "cross-site")
@@ -232,6 +241,8 @@ namespace IT.WebServices.Authentication.Services.Discord.Controllers
         }
 
         // LoginUrl may contain {returnUrl}; it is replaced with this service's /link address.
+        private LinkedRolesSettings settings => reader.Current ?? throw new InvalidOperationException("Discord linked roles is not configured");
+
         private string LoginRedirect()
         {
             const string placeholder = "{returnUrl}";

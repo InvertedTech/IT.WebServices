@@ -104,6 +104,7 @@ namespace IT.WebServices.Services.Combined
             services.AddStatsClasses();
             services.AddEventsClasses();
             services.AddPaymentClasses();
+            services.AddDiscordLinkedRolesClasses(Configuration);
             services.AddDashboardClasses();
             services.AddCareersClasses();
             services.AddNotificationClasses();
@@ -153,6 +154,7 @@ namespace IT.WebServices.Services.Combined
                 endpoints.MapEventsGrpcServices();
 
                 endpoints.MapPaymentGrpcServices();
+                endpoints.MapDiscordLinkedRolesService();
                 endpoints.MapDashboardGrpcServices();
                 endpoints.MapCareersGrpcServices();
                 endpoints.MapNotificationGrpcServices();

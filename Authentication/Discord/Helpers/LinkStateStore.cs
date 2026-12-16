@@ -23,7 +23,7 @@ namespace IT.WebServices.Authentication.Services.Discord.Helpers
 
         private readonly byte[] key;
 
-        public LinkStateStore(LinkedRolesSettings settings)
+        public LinkStateStore(DiscordAuthSettings settings)
         {
             // TokenProtector has already checked the key's format at startup.
             var master = Convert.FromBase64String(settings.TokenEncryptionKey);

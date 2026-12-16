@@ -959,7 +959,8 @@ namespace IT.WebServices.Settings.Services
                         },
                         Merch = new() {
                             Shopify = new()
-                        }
+                        },
+                        Discord = new() { Enabled = false },
                     },
                     Private = new()
                     {
@@ -986,7 +987,8 @@ namespace IT.WebServices.Settings.Services
                         Merch = new()
                         {
                             Shopify = new()
-                        }
+                        },
+                        Discord = new(),
                     },
                 };
 
@@ -1235,6 +1237,104 @@ namespace IT.WebServices.Settings.Services
             catch (Exception ex)
             {
                 return new ModifyMerchOwnerSettingsResponse()
+                {
+                    Error = new APIError()
+                    {
+                        Reason = APIErrorReason.ErrorReasonUnknown,
+                        Message = ex.Message,
+                    }
+                };
+            }
+        }
+
+        [Authorize(Roles = RoleAbilities.ROLE_IS_ADMIN_OR_OWNER)]
+        public override async Task<ModifyDiscordPublicSettingsResponse> ModifyDiscordPublicSettings(ModifyDiscordPublicSettingsRequest request, ServerCallContext context)
+        {
+            try
+            {
+                if (request.Data == null)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonInvalidContent, "Request Body Must Be Provided") };
+
+                var userToken = ONUserHelper.ParseUser(context.GetHttpContext());
+                var record = await dataProvider.Get();
+                record.Public.Discord = request.Data;
+                record.Public.VersionNum++;
+                record.Public.ModifiedOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(
+                    DateTime.UtcNow
+                );
+                record.Private.ModifiedBy = userToken.Id.ToString();
+                await dataProvider.Save(record);
+                await auditLogHelper.TryLogEvent(
+                    new AuditLogEntry()
+                    {
+                        Action = ActionType.ActionSettingsChanged,
+                        Summary = $"Discord Public Settings Modified",
+                        Actor = userToken.ToAuditActor(),
+                        Metadata =
+                        {
+                            { "ModifiedData", request.Data.ToString() },
+                        },
+                    });
+
+                return new ModifyDiscordPublicSettingsResponse
+                {
+                    Error = null,
+                };
+            } catch (Exception ex)
+            {
+                return new ModifyDiscordPublicSettingsResponse()
+                {
+                    Error = new APIError()
+                    {
+                        Reason = APIErrorReason.ErrorReasonUnknown,
+                        Message = ex.Message,
+                    }
+                };
+            }
+        }
+
+        [Authorize(Roles = RoleAbilities.ROLE_IS_ADMIN_OR_OWNER)]
+        public override async Task<ModifyDiscordOwnerSettingsResponse> ModifyDiscordOwnerSettings(ModifyDiscordOwnerSettingsRequest request, ServerCallContext context)
+        {
+            try
+            {
+                if (request.Data == null)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonInvalidContent, "Request Body Must Be Provided") };
+
+                var userToken = ONUserHelper.ParseUser(context.GetHttpContext());
+                var record = await dataProvider.Get();
+                record.Owner.Discord = request.Data;
+                record.Public.VersionNum++;
+                record.Public.ModifiedOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(
+                    DateTime.UtcNow
+                );
+                record.Private.ModifiedBy = userToken.Id.ToString();
+                await dataProvider.Save(record);
+
+                // The audit log must not hold the client secret or bot token.
+                var logged = request.Data.Clone();
+                logged.ClientSecret = string.IsNullOrEmpty(logged.ClientSecret) ? "(empty)" : "(set)";
+                logged.BotToken = string.IsNullOrEmpty(logged.BotToken) ? "(empty)" : "(set)";
+
+                await auditLogHelper.TryLogEvent(
+                    new AuditLogEntry()
+                    {
+                        Action = ActionType.ActionSettingsChanged,
+                        Summary = $"Discord Owner Settings Modified",
+                        Actor = userToken.ToAuditActor(),
+                        Metadata =
+                        {
+                            { "ModifiedData", logged.ToString() },
+                        },
+                    });
+
+                return new ModifyDiscordOwnerSettingsResponse
+                {
+                    Error = null,
+                };
+            } catch (Exception ex)
+            {
+                return new ModifyDiscordOwnerSettingsResponse()
                 {
                     Error = new APIError()
                     {
