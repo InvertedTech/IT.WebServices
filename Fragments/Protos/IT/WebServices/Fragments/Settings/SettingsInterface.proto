@@ -251,19 +251,34 @@ service SettingsInterface {
     };
   };
 
-  rpc ModifyDiscordPublicSettings (ModifyDiscordPublicSettingsRequest) returns (ModifyDiscordPublicSettingsResponse) {
+  rpc ModifyDiscordAppPublicSettings (ModifyDiscordAppPublicSettingsRequest) returns (ModifyDiscordAppPublicSettingsResponse) {
     option (google.api.http) = {
-        post: "/api/settings/discord/public"
+        post: "/api/settings/discord/app/public"
         body: "*"
     };
   }
 
-  rpc ModifyDiscordOwnerSettings (ModifyDiscordOwnerSettingsRequest) returns (ModifyDiscordOwnerSettingsResponse) {
+  rpc ModifyDiscordAppOwnerSettings (ModifyDiscordAppOwnerSettingsRequest) returns (ModifyDiscordAppOwnerSettingsResponse) {
     option (google.api.http) = {
-        post: "/api/settings/discord/owner"
+        post: "/api/settings/discord/app/owner"
         body: "*"
     };
   }
+
+  rpc ModifyDiscordBotPublicSettings (ModifyDiscordBotPublicSettingsRequest) returns (ModifyDiscordBotPublicSettingsResponse) {
+    option (google.api.http) = {
+        post: "/api/settings/discord/bot/public"
+        body: "*"
+    };
+  }
+
+  rpc ModifyDiscordBotOwnerSettings (ModifyDiscordBotOwnerSettingsRequest) returns (ModifyDiscordBotOwnerSettingsResponse) {
+    option (google.api.http) = {
+        post: "/api/settings/discord/bot/owner"
+        body: "*"
+    };
+  }
+
 }
 
 message GetPublicDataRequest {
@@ -496,19 +511,35 @@ message ModifyMerchOwnerSettingsResponse {
     APIError Error = 1;
 }
 
-message ModifyDiscordPublicSettingsRequest {
-    IT.WebServices.Fragments.Authentication.Discord.DiscordPublicSettings Data = 1;
+message ModifyDiscordAppPublicSettingsRequest {
+    IT.WebServices.Fragments.Authentication.Discord.DiscordAppPublicSettings Data = 1;
 }
 
-message ModifyDiscordPublicSettingsResponse {
+message ModifyDiscordAppPublicSettingsResponse {
     APIError Error = 1;
 }
 
-message ModifyDiscordOwnerSettingsRequest {
-    IT.WebServices.Fragments.Authentication.Discord.DiscordOwnerSettings Data = 1;
+message ModifyDiscordAppOwnerSettingsRequest {
+    IT.WebServices.Fragments.Authentication.Discord.DiscordAppOwnerSettings Data = 1;
 }
 
-message ModifyDiscordOwnerSettingsResponse {
+message ModifyDiscordAppOwnerSettingsResponse {
+    APIError Error = 1;
+}
+
+message ModifyDiscordBotPublicSettingsRequest {
+    IT.WebServices.Fragments.Authentication.Discord.DiscordBotPublicSettings Data = 1;
+}
+
+message ModifyDiscordBotPublicSettingsResponse {
+    APIError Error = 1;
+}
+
+message ModifyDiscordBotOwnerSettingsRequest {
+    IT.WebServices.Fragments.Authentication.Discord.DiscordBotOwnerSettings Data = 1;
+}
+
+message ModifyDiscordBotOwnerSettingsResponse {
     APIError Error = 1;
 }
 

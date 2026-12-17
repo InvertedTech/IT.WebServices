@@ -61,6 +61,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IT.WebServices.Authenticati
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IT.WebServices.Authentication.Services.Discord", "Authentication\Discord\IT.WebServices.Authentication.Services.Discord.csproj", "{898991F2-9694-4B84-BADC-73A0E8D1396F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IT.WebServices.Authorization.DiscordBot", "Authorization\DiscordBot\IT.WebServices.Authorization.DiscordBot.csproj", "{4DC1A095-2B31-4DA7-AB20-E7DDCEBD1F13}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IT.WebServices.Authorization.Payment.Tax", "Authorization\Payment\Tax\IT.WebServices.Authorization.Payment.Tax.csproj", "{3C913A40-1537-1227-58EF-94AC1635EBAB}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Merch", "Merch", "{F40F6AA6-4899-4977-91EB-DEAC35922719}"
@@ -189,6 +191,10 @@ Global
 		{898991F2-9694-4B84-BADC-73A0E8D1396F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{898991F2-9694-4B84-BADC-73A0E8D1396F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{898991F2-9694-4B84-BADC-73A0E8D1396F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4DC1A095-2B31-4DA7-AB20-E7DDCEBD1F13}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4DC1A095-2B31-4DA7-AB20-E7DDCEBD1F13}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4DC1A095-2B31-4DA7-AB20-E7DDCEBD1F13}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4DC1A095-2B31-4DA7-AB20-E7DDCEBD1F13}.Release|Any CPU.Build.0 = Release|Any CPU
 		{3C913A40-1537-1227-58EF-94AC1635EBAB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{3C913A40-1537-1227-58EF-94AC1635EBAB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{3C913A40-1537-1227-58EF-94AC1635EBAB}.Release|Any CPU.ActiveCfg = Release|Any CPU

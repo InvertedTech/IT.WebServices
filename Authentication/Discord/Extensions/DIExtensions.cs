@@ -15,7 +15,7 @@ namespace Microsoft.Extensions.DependencyInjection
 {
     public static class DiscordLinkedRolesDIExtensions
     {
-        // Discord's app settings live in the settings service (Public.Discord, Owner.Discord) and are read live.
+        // Discord's app settings live in the settings service (Public.Discord.App, Owner.Discord.App) and are read live.
         // Only the token encryption key comes from config: Auth:Discord:TokenEncryptionKey.
         // Expects the host to provide MySQLHelper and IUserDataProvider (AddAuthenticationClasses),
         // ONUserHelper (AddJwtAuthentication), the settings service, and controllers.

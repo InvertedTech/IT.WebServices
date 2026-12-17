@@ -2,12 +2,26 @@ syntax = "proto3";
 
 package IT.WebServices.Fragments.Authentication.Discord;
 
-// Discord linked roles. The token encryption key is not here: it lives in Auth:Discord config.
+// Discord settings, one part per feature. The token encryption key is not here: it lives in Auth:Discord config.
+// Fields 1-7 held the old flat settings; they stay reserved so saved settings never misread.
 message DiscordPublicSettings {
-  bool Enabled = 1;
+  reserved 1;
+  DiscordAppPublicSettings App = 10;
+  DiscordBotPublicSettings Bot = 11;
 }
 
 message DiscordOwnerSettings {
+  reserved 1 to 7;
+  DiscordAppOwnerSettings App = 10;
+  DiscordBotOwnerSettings Bot = 11;
+}
+
+// The Discord application and linked roles.
+message DiscordAppPublicSettings {
+  bool Enabled = 1;          // Linked roles on or off; the bot ignores it
+}
+
+message DiscordAppOwnerSettings {
   string ClientID = 1;
   string ClientSecret = 2;
   string BotToken = 3;
@@ -15,4 +29,21 @@ message DiscordOwnerSettings {
   string LoginUrl = 5;       // Site sign-in page; may contain {returnUrl}
   string DoneUrl = 6;        // Receives ?discord=<outcome>
   string RedirectUri = 7;    // Optional; defaults to {PublicBaseUrl}/api/discord/callback
+  string PublicKey = 8;      // Verifies interaction requests to the bot
+}
+
+// The moderation bot. Uses ClientID, BotToken and PublicKey from the app settings.
+message DiscordBotPublicSettings {
+  bool Enabled = 1;
+}
+
+message DiscordBotOwnerSettings {
+  string GuildID = 1;
+  repeated string StaffRoleIDs = 2;           // Server admins can always use the commands
+  string HoldRoleID = 3;
+  string HoldCategoryID = 4;                  // Where hold channels are created
+  string ArchiveCategoryID = 5;               // Where released hold channels go
+  string LogChannelID = 6;                    // Optional
+  map<string, string> CommandNames = 7;       // Command ID -> name in Discord; blank uses the default
+  map<string, string> CommandDescriptions = 8;
 }

@@ -25,10 +25,10 @@ namespace IT.WebServices.Authentication.Services.Discord.Helpers
 
         public (LinkedRolesSettings? Settings, IReadOnlyList<string> Problems) Read()
         {
-            if (!(settingsHelper.Public?.Discord?.Enabled ?? false))
+            if (!(settingsHelper.Public?.Discord?.App?.Enabled ?? false))
                 return (null, ["turned off in settings"]);
 
-            var owner = settingsHelper.Owner?.Discord;
+            var owner = settingsHelper.Owner?.Discord?.App;
             if (owner == null)
                 return (null, ["no Discord owner settings"]);
 

@@ -16,6 +16,7 @@ using IT.WebServices.Authentication;
 using IT.WebServices.Fragments;
 using IT.WebServices.Fragments.AuditLog;
 using IT.WebServices.Fragments.Authentication;
+using IT.WebServices.Fragments.Authentication.Discord;
 using IT.WebServices.Fragments.Authorization;
 using IT.WebServices.Fragments.Generic;
 using IT.WebServices.Fragments.Settings;
@@ -960,7 +961,11 @@ namespace IT.WebServices.Settings.Services
                         Merch = new() {
                             Shopify = new()
                         },
-                        Discord = new() { Enabled = false },
+                        Discord = new()
+                        {
+                            App = new() { Enabled = false },
+                            Bot = new() { Enabled = false },
+                        },
                     },
                     Private = new()
                     {
@@ -988,7 +993,11 @@ namespace IT.WebServices.Settings.Services
                         {
                             Shopify = new()
                         },
-                        Discord = new(),
+                        Discord = new()
+                        {
+                            App = new(),
+                            Bot = new(),
+                        },
                     },
                 };
 
@@ -1248,7 +1257,7 @@ namespace IT.WebServices.Settings.Services
         }
 
         [Authorize(Roles = RoleAbilities.ROLE_IS_ADMIN_OR_OWNER)]
-        public override async Task<ModifyDiscordPublicSettingsResponse> ModifyDiscordPublicSettings(ModifyDiscordPublicSettingsRequest request, ServerCallContext context)
+        public override async Task<ModifyDiscordAppPublicSettingsResponse> ModifyDiscordAppPublicSettings(ModifyDiscordAppPublicSettingsRequest request, ServerCallContext context)
         {
             try
             {
@@ -1257,32 +1266,36 @@ namespace IT.WebServices.Settings.Services
 
                 var userToken = ONUserHelper.ParseUser(context.GetHttpContext());
                 var record = await dataProvider.Get();
-                record.Public.Discord = request.Data;
+                record.Public.Discord ??= new DiscordPublicSettings();
+                record.Public.Discord.App = request.Data;
                 record.Public.VersionNum++;
                 record.Public.ModifiedOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(
                     DateTime.UtcNow
                 );
                 record.Private.ModifiedBy = userToken.Id.ToString();
                 await dataProvider.Save(record);
+
+                var logged = request.Data;
+
                 await auditLogHelper.TryLogEvent(
                     new AuditLogEntry()
                     {
                         Action = ActionType.ActionSettingsChanged,
-                        Summary = $"Discord Public Settings Modified",
+                        Summary = $"Discord App Public Settings Modified",
                         Actor = userToken.ToAuditActor(),
                         Metadata =
                         {
-                            { "ModifiedData", request.Data.ToString() },
+                            { "ModifiedData", logged.ToString() },
                         },
                     });
 
-                return new ModifyDiscordPublicSettingsResponse
+                return new ModifyDiscordAppPublicSettingsResponse
                 {
                     Error = null,
                 };
             } catch (Exception ex)
             {
-                return new ModifyDiscordPublicSettingsResponse()
+                return new ModifyDiscordAppPublicSettingsResponse()
                 {
                     Error = new APIError()
                     {
@@ -1294,7 +1307,7 @@ namespace IT.WebServices.Settings.Services
         }
 
         [Authorize(Roles = RoleAbilities.ROLE_IS_ADMIN_OR_OWNER)]
-        public override async Task<ModifyDiscordOwnerSettingsResponse> ModifyDiscordOwnerSettings(ModifyDiscordOwnerSettingsRequest request, ServerCallContext context)
+        public override async Task<ModifyDiscordAppOwnerSettingsResponse> ModifyDiscordAppOwnerSettings(ModifyDiscordAppOwnerSettingsRequest request, ServerCallContext context)
         {
             try
             {
@@ -1303,7 +1316,8 @@ namespace IT.WebServices.Settings.Services
 
                 var userToken = ONUserHelper.ParseUser(context.GetHttpContext());
                 var record = await dataProvider.Get();
-                record.Owner.Discord = request.Data;
+                record.Owner.Discord ??= new DiscordOwnerSettings();
+                record.Owner.Discord.App = request.Data;
                 record.Public.VersionNum++;
                 record.Public.ModifiedOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(
                     DateTime.UtcNow
@@ -1320,7 +1334,7 @@ namespace IT.WebServices.Settings.Services
                     new AuditLogEntry()
                     {
                         Action = ActionType.ActionSettingsChanged,
-                        Summary = $"Discord Owner Settings Modified",
+                        Summary = $"Discord App Owner Settings Modified",
                         Actor = userToken.ToAuditActor(),
                         Metadata =
                         {
@@ -1328,13 +1342,13 @@ namespace IT.WebServices.Settings.Services
                         },
                     });
 
-                return new ModifyDiscordOwnerSettingsResponse
+                return new ModifyDiscordAppOwnerSettingsResponse
                 {
                     Error = null,
                 };
             } catch (Exception ex)
             {
-                return new ModifyDiscordOwnerSettingsResponse()
+                return new ModifyDiscordAppOwnerSettingsResponse()
                 {
                     Error = new APIError()
                     {
@@ -1343,6 +1357,137 @@ namespace IT.WebServices.Settings.Services
                     }
                 };
             }
+        }
+
+        [Authorize(Roles = RoleAbilities.ROLE_IS_ADMIN_OR_OWNER)]
+        public override async Task<ModifyDiscordBotPublicSettingsResponse> ModifyDiscordBotPublicSettings(ModifyDiscordBotPublicSettingsRequest request, ServerCallContext context)
+        {
+            try
+            {
+                if (request.Data == null)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonInvalidContent, "Request Body Must Be Provided") };
+
+                var userToken = ONUserHelper.ParseUser(context.GetHttpContext());
+                var record = await dataProvider.Get();
+                record.Public.Discord ??= new DiscordPublicSettings();
+                record.Public.Discord.Bot = request.Data;
+                record.Public.VersionNum++;
+                record.Public.ModifiedOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(
+                    DateTime.UtcNow
+                );
+                record.Private.ModifiedBy = userToken.Id.ToString();
+                await dataProvider.Save(record);
+
+                var logged = request.Data;
+
+                await auditLogHelper.TryLogEvent(
+                    new AuditLogEntry()
+                    {
+                        Action = ActionType.ActionSettingsChanged,
+                        Summary = $"Discord Bot Public Settings Modified",
+                        Actor = userToken.ToAuditActor(),
+                        Metadata =
+                        {
+                            { "ModifiedData", logged.ToString() },
+                        },
+                    });
+
+                return new ModifyDiscordBotPublicSettingsResponse
+                {
+                    Error = null,
+                };
+            } catch (Exception ex)
+            {
+                return new ModifyDiscordBotPublicSettingsResponse()
+                {
+                    Error = new APIError()
+                    {
+                        Reason = APIErrorReason.ErrorReasonUnknown,
+                        Message = ex.Message,
+                    }
+                };
+            }
+        }
+
+        [Authorize(Roles = RoleAbilities.ROLE_IS_ADMIN_OR_OWNER)]
+        public override async Task<ModifyDiscordBotOwnerSettingsResponse> ModifyDiscordBotOwnerSettings(ModifyDiscordBotOwnerSettingsRequest request, ServerCallContext context)
+        {
+            try
+            {
+                if (request.Data == null)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonInvalidContent, "Request Body Must Be Provided") };
+
+                var invalid = CheckDiscordCommands(request.Data);
+                if (invalid != null)
+                    return new() { Error = GenericErrorExtensions.CreateError(APIErrorReason.ErrorReasonInvalidContent, invalid) };
+
+                var userToken = ONUserHelper.ParseUser(context.GetHttpContext());
+                var record = await dataProvider.Get();
+                record.Owner.Discord ??= new DiscordOwnerSettings();
+                record.Owner.Discord.Bot = request.Data;
+                record.Public.VersionNum++;
+                record.Public.ModifiedOnUTC = Google.Protobuf.WellKnownTypes.Timestamp.FromDateTime(
+                    DateTime.UtcNow
+                );
+                record.Private.ModifiedBy = userToken.Id.ToString();
+                await dataProvider.Save(record);
+
+                var logged = request.Data;
+
+                await auditLogHelper.TryLogEvent(
+                    new AuditLogEntry()
+                    {
+                        Action = ActionType.ActionSettingsChanged,
+                        Summary = $"Discord Bot Owner Settings Modified",
+                        Actor = userToken.ToAuditActor(),
+                        Metadata =
+                        {
+                            { "ModifiedData", logged.ToString() },
+                        },
+                    });
+
+                return new ModifyDiscordBotOwnerSettingsResponse
+                {
+                    Error = null,
+                };
+            } catch (Exception ex)
+            {
+                return new ModifyDiscordBotOwnerSettingsResponse()
+                {
+                    Error = new APIError()
+                    {
+                        Reason = APIErrorReason.ErrorReasonUnknown,
+                        Message = ex.Message,
+                    }
+                };
+            }
+        }
+
+        // Discord rejects the whole command list if any name is invalid or two collide.
+        private static readonly Regex DiscordCommandName = new(@"^[-_'\p{Ll}\p{Lo}\p{N}]{1,32}$");
+
+        private static string CheckDiscordCommands(DiscordBotOwnerSettings data)
+        {
+            var used = new HashSet<string>();
+            foreach (var (command, name) in data.CommandNames)
+            {
+                if (string.IsNullOrWhiteSpace(name))
+                    continue;
+
+                if (!DiscordCommandName.IsMatch(name))
+                    return $"Command name for {command} must be 1-32 lowercase letters, numbers, - or _";
+
+                if (!used.Add(name))
+                    return $"Command name {name} is used more than once";
+            }
+
+            foreach (var (command, description) in data.CommandDescriptions)
+            {
+                if (description.Length > 100)
+                    return $"Command description for {command} must be 100 characters or fewer";
+            }
+
+            return null;
         }
     }
 }
